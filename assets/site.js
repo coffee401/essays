@@ -69,51 +69,6 @@
   $('book-open').onclick=()=>{refreshBook();$('book').showModal();};
   window.essay={storage,marks,notify,refreshBook};
   if ($('shelf')) {
-    const slides=[...document.querySelectorAll('.slide')];
-    let current=0;
-    const dots=slides.map((slide,i)=>{
-      const button=document.createElement('button');
-      button.setAttribute('aria-label','选段 '+(i+1)+' '+slide.querySelector('cite').textContent);
-      button.onclick=()=>turn(i);
-      $('dots').append(button);
-      return button;
-    });
-    function turn(i) {
-      if (!slides.length) return;
-      current=(i+slides.length)%slides.length;
-      slides.forEach((s,j)=>{
-        s.hidden=j!==current;
-        dots[j].setAttribute('aria-pressed',String(j===current));
-      });
-    }
-    turn(0);
-    $('prev-quote').onclick=()=>turn(current-1);
-    $('next-quote').onclick=()=>turn(current+1);
-    const scene=document.querySelector('.scene');
-    let start=null;
-    document.querySelector('.vista').addEventListener('touchstart',e=>{
-      start=[e.touches[0].clientX,e.touches[0].clientY];
-    },{passive:true});
-    document.querySelector('.vista').addEventListener('touchend',e=>{
-      if (!start) return;
-      const dx=e.changedTouches[0].clientX-start[0],dy=e.changedTouches[0].clientY-start[1];
-      if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.4)turn(current+(dx<0?1:-1));
-      start=null;
-    },{passive:true});
-    scene.onclick=e=>{
-      if(root.dataset.motion==='off')return;
-      const {width,height,left,top}=scene.getBoundingClientRect();
-      for(let i=0;i<4;i++){
-        const leaf=document.createElement('i');
-        leaf.className='flake';
-        leaf.style.left=e.clientX-left+'px';
-        leaf.style.top=Math.min(height*.84,e.clientY-top)+'px';
-        leaf.style.setProperty('--side',((i-1.6)*width*.04)+'px');
-        leaf.style.animationDelay=(i*.09)+'s';
-        scene.append(leaf);
-        setTimeout(()=>leaf.remove(),3400);
-      }
-    };
     const entries=[...$('shelf').children];
     const filter=$('year'), more=$('more'),step=24;
     let limit=step,matched=entries;

@@ -5,30 +5,38 @@ layout: default
 {% assign years = essays | group_by_exp: 'e', "e.date | date: '%Y'" %}
 <div class="frame">
   <h1 class="sr">{{ site.title }}</h1>
-  <section class="vista" aria-label="随笔选段">
-    <div class="scene">
-      <img src="{{ '/assets/lakeside.webp' | relative_url }}" width="2172" height="724" alt="湖边，阳光透过树叶落在一张空长椅上，远处有帆船和一座塔。" fetchpriority="high">
-      <span class="light" aria-hidden="true"></span>
-      <div class="breeze" aria-hidden="true">{% for i in (1..5) %}<i></i>{% endfor %}</div>
+  <link rel="stylesheet" href="{{ '/assets/gallery.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script defer src="{{ '/assets/landscape.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  <script defer src="{{ '/assets/gallery.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  <section class="vista" data-base="{{ '/assets/' | relative_url }}" aria-label="随笔选段" aria-roledescription="轮播" tabindex="0">
+    <div class="scene" role="img" aria-label="阳光落在湖畔的长椅上">
+      <div class="painting" data-scene="lakeside">
+        <img src="{{ '/assets/lakeside.webp' | relative_url }}" width="2172" height="724" alt="阳光落在湖畔的长椅上" fetchpriority="high">
+      </div>
+      <canvas class="weather" aria-hidden="true"></canvas>
     </div>
     <div class="passage">
       <span aria-hidden="true" class="quotes">“</span>
-      <div class="slides" aria-live="polite">
-        {% assign piece = essays | where: "url", "/read/sunny-seat/" | first %}
-        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}"><span>等天晴，<br>公园的草坪上就长满了人。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
-        {% assign piece = essays | where: "url", "/read/before-forgetting/" | first %}
-        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}" hidden><span>偶尔我等他，<br>时常他等我。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
-        {% assign piece = essays | where: "url", "/read/march/" | first %}
-        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}" hidden><span>春的热烈，<br>从来都不止在枝头。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
-        {% assign piece = essays | where: "url", "/read/nantong-2/" | first %}
-        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}" hidden><span>下架之后，<br>味道就停留在那个夏天。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
-        {% assign piece = essays | where: "url", "/read/fare/" | first %}
-        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}" hidden><span>我们的对话就这样嵌在<br>时高时低的音乐里。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
+      <div class="slides" aria-live="off" aria-atomic="true">
+        {% for cover in site.data.covers %}
+          {% assign route = '/read/' | append: cover.article | append: '/' %}
+          {% assign piece = essays | where: "url", route | first %}
+          {% if piece %}
+          <a class="slide" href="{{ piece.url | relative_url }}" data-scene="{{ cover.scene }}" data-sheet="{{ cover.sheet }}" data-top="{{ cover.top }}" data-bottom="{{ cover.bottom }}" data-alt="{{ cover.alt | escape }}" data-ink="{{ cover.ink }}" {% unless forloop.first %}hidden{% endunless %}>
+            <span{% if cover.first.size > 12 %} class="wide-line"{% endif %}>{{ cover.first | escape }}<br>{{ cover.second | escape }}</span>
+            <cite{% if piece.title.size > 15 %} class="long-cite"{% endif %}>《{{ piece.title | escape }}》</cite>
+          </a>
+          {% endif %}
+        {% endfor %}
       </div>
       <div class="pager">
-        <button id="prev-quote" aria-label="上一段" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4 7 10l6 6"/></svg></button>
-        <div id="dots"></div>
-        <button id="next-quote" aria-label="下一段" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
+        <button id="prev-quote" aria-label="上一段" title="上一段" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4 7 10l6 6"/></svg></button>
+        <div class="locator"><span id="folio">01</span><input id="choose" type="range" aria-label="切换随笔画面" min="1" value="1" max="{{ site.data.covers.size }}"><span id="total">{{ site.data.covers.size }}</span></div>
+        <button id="next-quote" aria-label="下一段" title="下一段" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
+        <button type="button" id="auto-quote" aria-label="暂停自动翻阅" title="暂停自动翻阅">
+          <svg class="pause" aria-hidden="true" viewBox="0 0 20 20"><path d="M7 4v12m6-12v12"/></svg>
+          <svg class="play" aria-hidden="true" viewBox="0 0 20 20"><path d="m6 4 10 6-10 6Z"/></svg>
+        </button>
       </div>
     </div>
   </section>
