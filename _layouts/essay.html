@@ -10,7 +10,10 @@ layout: default
   <header class="piece-head">
     <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
     <h1{% if page.title contains '？先' %} class="compound"{% endif %}>{{ page.title | escape | replace: "？先", '？<br class="title-pause">先' }}</h1>
-    <div class="details"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time></div>
+    <div class="details">
+      <a class="byline" rel="author" href="{{ '/about/' | relative_url }}">文<span aria-hidden="true">／</span><bdi class="penname">{{ site.author | escape }}</bdi></a>
+      <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time>
+    </div>
   </header>
   <nav class="ribbon" aria-label="阅读工具">
     <a href="{{ '/' | relative_url }}#contents">目录</a>

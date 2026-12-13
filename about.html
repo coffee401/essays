@@ -4,7 +4,14 @@ title: 关于
 permalink: /about/
 ---
 <article class="paper about">
-  <header class="piece-head"><img src="{{ '/assets/sun.svg' | relative_url }}" width="48" height="41" alt=""><h1>晴天请这边坐</h1></header>
+  <header class="piece-head">
+    <img src="{{ '/assets/sun.svg' | relative_url }}" width="48" height="41" alt="">
+    <h1>{{ site.title | escape }}</h1>
+    <div class="details">
+      <span class="byline">作者<bdi class="penname">{{ site.author | escape }}</bdi></span>
+      <a class="profile" href="{{ site.author_url | escape }}" rel="me noreferrer" aria-label="{{ site.author | escape }} 的 GitHub 主页">GitHub<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+    </div>
+  </header>
   <div class="prose">
     <p>记忆会因遗忘而模糊，所以需要文字来见证。用来说明，那确实发生过，而此刻，我还在这里。</p>
     <p class="credit"><a href="{{ '/read/before-forgetting/' | relative_url }}">《在遗忘之前，回答今天》</a></p>
