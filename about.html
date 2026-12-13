@@ -2,20 +2,88 @@
 layout: default
 title: 关于
 permalink: /about/
+description: 关于 Coffee401，和我为什么写随笔。
 ---
-<article class="paper about">
-  <header class="piece-head">
-    <img src="{{ '/assets/sun.svg' | relative_url }}" width="48" height="41" alt="">
-    <h1>{{ site.title | escape }}</h1>
-    <div class="details">
-      <span class="byline">作者<bdi class="penname">{{ site.author | escape }}</bdi></span>
-      <a class="profile" href="{{ site.author_url | escape }}" rel="me noreferrer" aria-label="{{ site.author | escape }} 的 GitHub 主页">GitHub<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
-    </div>
-  </header>
-  <div class="prose">
-    <p>记忆会因遗忘而模糊，所以需要文字来见证。用来说明，那确实发生过，而此刻，我还在这里。</p>
-    <p class="credit"><a href="{{ '/read/before-forgetting/' | relative_url }}">《在遗忘之前，回答今天》</a></p>
+<link rel="stylesheet" href="{{ '/assets/about.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+<article class="preface" aria-labelledby="writer-name">
+  <div class="spread">
+    <header class="writer">
+      <div class="rubric">
+        <span>关于作者</span>
+        <a class="profile" href="{{ site.author_url | escape }}" rel="me noreferrer" aria-label="{{ site.author | escape }} 的 GitHub 主页">GitHub<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+      </div>
+      <h1 id="writer-name">{{ site.author | escape }}<svg aria-hidden="true" class="sun-seal" viewBox="0 0 40 42">
+        <path fill="currentColor" d="M4 2 19 1.8 20 2.4 36 1.9Q39 2 38.5 6L39 17 38.2 19 39 33 38 39 34 40 21 39.7 19 40.1 6 39.7Q1 40 1.4 36L2 28 1.5 15 2 12 1.8 4Z"/>
+        <g fill="none" stroke="var(--paper)" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke-width="1.15" d="M5 36.6 4.6 5.3 35 5 35.5 36.3Z"/>
+          <path stroke-width="1.9" d="M8.5 11 14.7 10.7 14.8 30.1 8.5 30.6ZM9 20.6 14.6 20.3M18.8 10.6 31.1 10.4M19.9 14.7 30.1 14.4M17.8 18.5 32.4 18.2M25 7.8 25.1 18M19.8 33.3 20.1 22.1 30.5 21.9 30.6 33.4 27.6 33.4M20.4 25.9 30 25.7M20.4 29.6 30 29.4"/>
+        </g>
+      </svg></h1>
+      <p>作者平时做实验，也跑步、读书。<br class="breath">写到<span>朋友</span>，我常在一个字母后面添个“君”字。</p>
+    </header>
+    <figure class="window">
+      <img src="{{ '/assets/at-the-window.webp' | relative_url }}" alt="窗边摊着钢笔和笔记本。小黑望向湖边，两个朋友正在跑道上散步。" width="1122" height="1402" fetchpriority="high">
+      <svg class="air" viewBox="0 0 1122 1402" aria-hidden="true" fill="none" stroke-linecap="round">
+        <g stroke="#fff6da">
+          <path class="steam" stroke-width="7" d="M112 1095C85 1042 164 1018 118 952S126 870 130 850"/>
+          <path class="steam second" stroke-width="5" d="M141 1095C113 1040 183 1006 146 952S151 893 180 870"/>
+          <path class="glow" stroke-width="3" d="M527 574h58m12 0h17m-75 17h88m-79 9h12m55 5h63m-106 7h44m31 4h25m-91 8h101m-109 6h13m45 0h10m-46 7h41m20 3h43m-133 8h85m-82 8h16m42 4h36m-58 5h50m-74 6h39"/>
+          <path class="glow far" stroke-width="2" d="M594 562h110m46 8h62m-80 20h30m-138-6h97m20 15h108m-106 11h66m-148 2h22m-156 15h112m92-7h65m-180 28h111m33 3h19m-163 5h72m76-12h48m-61 30h51"/>
+        </g>
+      </svg>
+      <a class="spot track" href="{{ '/read/sunny-seat/' | relative_url }}" aria-label="从跑道读《晴天请这边坐》"><span>晴天请这边坐</span></a>
+      <a class="spot friends" href="{{ '/read/before-forgetting/' | relative_url }}" aria-label="从同行的朋友读《在遗忘之前，回答今天》"><span>在遗忘之前，回答今天</span></a>
+      <a class="spot cat" href="{{ '/read/march/' | relative_url }}" aria-label="从小黑读《三月花事》"><span>三月花事</span></a>
+    </figure>
+    <section class="poetics" aria-labelledby="why">
+      <h2 id="why">我为什么写</h2>
+      <p>我写随笔，多少是怕忘。</p>
+      <figure class="line">
+        <blockquote>“偶尔我等他，时常他等我。”</blockquote>
+        <figcaption>——<a href="{{ '/read/before-forgetting/' | relative_url }}">《在遗忘之前，回答今天》</a></figcaption>
+      </figure>
+      <p>我喜欢文字里的克制。<br class="breath">朋友之间的情分，写到这里，我觉得就够了。</p>
+      <p>至于那些没想明白的事，我也照写。<br class="breath">过些年翻回来，看看自己还在不在问同一个问题。</p>
+    </section>
   </div>
-  <a class="place" href="{{ '/read/sunny-seat/' | relative_url }}"><img src="{{ '/assets/lakeside.webp' | relative_url }}" alt="读《晴天请这边坐》"></a>
-  <p class="colophon">这里按写作日期收着一些随笔。有时是朋友，有时是一本书，有时是一个还没想明白的问题。可以<a href="{{ '/' | relative_url }}#contents">从目录开始</a>，也可以先坐一会儿。</p>
+  <nav class="in-print" aria-labelledby="read-on">
+    <div class="index-top">
+      <h2 id="read-on">从画里读起</h2>
+      <a href="{{ '/' | relative_url }}#contents">全部随笔<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h25m-7-6 7 6-7 6"/></svg></a>
+    </div>
+    <div class="stubs">
+      <a href="{{ '/read/sunny-seat/' | relative_url }}">
+        <svg viewBox="0 0 92 70" aria-hidden="true">
+          <circle fill="#d87b46" stroke="none" cx="61" cy="20" r="12"/>
+          <path fill="#b4bf9e" stroke="none" d="M2 48Q5 32 17 37T37 43L40 50M66 49Q81 31 90 50"/>
+          <path d="M6 51h77M29 56h9M65 56h13M11 59h12M73 51q2-13 12-18m-11 11v-8m3 6q5-4 11-3M14 49l-6-9m8 9 1-8"/>
+          <path fill="#dfb786" d="m23 27 41 .2-1 5H24Zm0 7h41l-1 5H24Zm-3 8h48v4H19Z"/>
+          <path d="M28 46 25 55M60 46l3 9M27 26l2 16m31-16-1 15M24 16q4-2 8 3 2-5 6-5"/>
+        </svg>
+        <span><small>操场中央</small>晴天请这边坐</span>
+      </a>
+      <a href="{{ '/read/before-forgetting/' | relative_url }}">
+        <svg viewBox="0 0 92 70" aria-hidden="true">
+          <path fill="#e2ab80" d="M40 28Q42 49 59 50t20-22Z"/>
+          <path fill="#fbedd0" d="M40 28c2-8 39-8 39 0s-37 8-39 0Z"/>
+          <path d="M46 29q3-8 10-1 6-6 11-1t7-1M57 30l23-18M60 31l23-15"/>
+          <path fill="#9ea785" d="M9 37Q14 58 29 59t22-22Z"/>
+          <path fill="#fbedd0" d="M9 37c2-10 42-9 42 0s-40 9-42 0Z"/>
+          <path d="M14 38q4-8 12-1 4-6 11-1 5-4 10 1M18 37l-13-19m16 18L10 17M6 60h46m9-5h24M34 22q-6-4 0-9t-1-8M43 17q-4-4-1-8"/>
+        </svg>
+        <span><small>等我吃饭的朋友</small>在遗忘之前，回答今天</span>
+      </a>
+      <a href="{{ '/read/march/' | relative_url }}">
+        <svg viewBox="0 0 92 70" aria-hidden="true">
+          <path fill="#343532" stroke="none" d="M49 16 52 6 58 14Q62 13 65 14L73 8 71 20Q74 29 66 33C72 39 77 53 71 57Q62 61 44 58Q42 44 54 33Q44 29 49 16Z"/>
+          <path fill="#f4e2c6" stroke="none" d="m50 30 8 4-4 6Z"/>
+          <path stroke="#343532" stroke-width="5" d="M57 56Q45 64 32 54T15 56"/>
+          <path d="M8 61h74M14 43Q15 28 23 22m-6 12-8-7m8 5 10-2m55 30q-2-10 2-17"/>
+          <path fill="#b6c49b" stroke="none" d="M17 35q12-12 16-5-7 7-16 5m-1-2Q3 30 4 22q10 2 12 11"/>
+          <path fill="#db8668" stroke="none" d="M17 22q-5-6 2-6-2-10 5-5 7-5 7 4 5 5-1 7-4 9-8 2Z"/>
+        </svg>
+        <span><small>校园里的小黑</small>三月花事</span>
+      </a>
+    </div>
+  </nav>
 </article>
