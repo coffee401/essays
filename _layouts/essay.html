@@ -1,0 +1,26 @@
+---
+layout: default
+---
+<article class="paper">
+  <header class="piece-head">
+    <h1>{{ page.title | escape }}</h1>
+    <div class="details"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time>{% if page.sample %}<span>排版样文</span>{% endif %}</div>
+  </header>
+  <div class="prose">{{ content }}</div>
+  <div class="coda" aria-hidden="true"></div>
+  <div class="reading-tools">
+    <a href="{{ '/' | relative_url }}#contents">返回目录</a>
+    <button id="smaller" type="button" aria-label="减小正文字号">小</button>
+    <button id="larger" type="button" aria-label="增大正文字号">大</button>
+    <button id="copy" type="button">复制链接</button>
+  </div>
+  {% assign pieces = site.essays | sort: 'date' | reverse %}
+  {% for piece in pieces %}{% if piece.url == page.url %}
+    {% unless forloop.first %}{% assign previous_i = forloop.index0 | minus: 1 %}{% assign previous = pieces[previous_i] %}{% endunless %}
+    {% assign next = pieces[forloop.index] %}
+  {% endif %}{% endfor %}
+  <nav class="turn" aria-label="相邻文章">
+    {% if previous %}<a href="{{ previous.url | relative_url }}"><span>上一篇</span>{{ previous.title | escape }}</a>{% endif %}
+    {% if next %}<a class="next" href="{{ next.url | relative_url }}"><span>下一篇</span>{{ next.title | escape }}</a>{% endif %}
+  </nav>
+</article>

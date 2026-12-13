@@ -1,0 +1,12 @@
+.jekyll-cache/
+.sass-cache/
+_site/
+.bundle/
+.DS_Store
+Thumbs.db
+*.docx
+*.txt
+*.env
+drafts/
+_drafts/
+node_modules/

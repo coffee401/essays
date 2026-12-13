@@ -1,0 +1,46 @@
+---
+layout: default
+title: 整理文章
+robots: noindex
+permalink: /desk/
+---
+<link rel="stylesheet" href="{{ '/assets/desk.css' | relative_url }}">
+<div class="desk">
+  <div class="desk-line">
+    <h1>整理文章</h1>
+    <a href="https://github.com/coffee401/essays/tree/main/_essays" target="_blank" rel="noopener noreferrer">在 GitHub 管理文章</a>
+  </div>
+  <p>在本机整理和预览文字，页面不会上传或自动保存稿件。离开前请下载留存。</p>
+  <noscript>请打开浏览器的 JavaScript 功能后再整理文章。</noscript>
+  <form id="desk-form" autocomplete="off">
+    <div class="desk-line desk-bar">
+      <div>
+        <button type="button" id="desk-import">导入文件</button>
+        <input id="desk-file" type="file" accept=".md,.markdown,.txt,.docx" hidden>
+        <small>Word（.docx）、TXT、Markdown</small>
+      </div>
+      <span id="desk-count">0 字</span>
+    </div>
+    <div id="desk-fields">
+      <div class="desk-top">
+        <label>篇名<input id="desk-title" type="text" placeholder="文章标题" required maxlength="120"></label>
+        <label>写作日期<input id="desk-date" type="date" required min="1000-01-01" max="9999-12-31"></label>
+      </div>
+      <label>正文<textarea id="desk-text" rows="11" required maxlength="100000" placeholder="粘贴正文，或从文件导入。"></textarea></label>
+      <small>只保留文字与分段。空一行分段，用「## 」标记小标题。图片及复杂格式请另行处理。</small>
+    </div>
+    <article id="desk-preview" hidden></article>
+    <div class="desk-line desk-actions">
+      <button type="button" id="desk-view" aria-controls="desk-preview" aria-expanded="false">预览排版</button>
+      <button type="submit" class="desk-save">下载 Markdown</button>
+    </div>
+    <p id="desk-note" role="status"></p>
+  </form>
+  <section class="desk-publish">
+    <h2>发布到随笔集</h2>
+    <p><strong>仓库和提交记录都对外公开。</strong>请只上传确定要公开的定稿，勿上传草稿或原始文档。</p>
+    <p>用有写入权限的账号登录 GitHub，选择刚下载的 .md 文件，再点击「Commit changes」提交。网站会自动更新。修改旧文时，请从上方的管理入口编辑原文件，以免重复发布。</p>
+    <a href="https://github.com/coffee401/essays/upload/main/_essays" target="_blank" rel="noopener noreferrer">前往 GitHub 上传定稿</a>
+  </section>
+</div>
+<script defer src="{{ '/assets/desk.js' | relative_url }}"></script>

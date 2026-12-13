@@ -1,0 +1,15 @@
+---
+layout: default
+title: 关于
+permalink: /about/
+---
+<article class="paper about">
+  <header class="piece-head"><img src="{{ '/assets/sun.svg' | relative_url }}" width="48" height="41" alt=""><h1>关于日光之下</h1></header>
+  <div class="prose">
+    <p>一面白墙挡住了半片海。人坐在墙边，能看见的只有一小截航程。</p>
+    <p>我想，随笔大致也是这样。</p>
+    <p>这里收着一些短篇。可以从<a href="{{ '/' | relative_url }}">卷首</a>读起，也可以在<a href="{{ '/' | relative_url }}#contents">目录</a>里，挑一个让你想停一停的题目。</p>
+  </div>
+  {% assign samples = site.essays | where: 'sample', true | size %}
+  {% if samples > 0 %}<aside class="colophon">本站处于试排阶段。标有「样文」的篇目及其日期均为虚构，用来展示排版与阅读体验。封面与样文由 AI 生成。</aside>{% endif %}
+</article>

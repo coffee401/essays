@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 44" fill="#ad4d2d">
+<path d="M13.6 28a12.4 12.4 0 0 1 24.8 0z"/>
+<g fill="none" stroke="#ad4d2d" stroke-width="1.55" stroke-linecap="round">
+<path d="M26 12.5V2.8" transform="rotate(-78.75 26 28)"/>
+<path d="M26 12.5V5.7" transform="rotate(-67.5 26 28)"/>
+<path d="M26 12.5V2.8" transform="rotate(-56.25 26 28)"/>
+<path d="M26 12.5V5.7" transform="rotate(-45 26 28)"/>
+<path d="M26 12.5V2.8" transform="rotate(-33.75 26 28)"/>
+<path d="M26 12.5V5.7" transform="rotate(-22.5 26 28)"/>
+<path d="M26 12.5V2.8" transform="rotate(-11.25 26 28)"/>
+<path d="M26 12.5V5.7" transform="rotate(0 26 28)"/>
+<path d="M26 12.5V2.8" transform="rotate(11.25 26 28)"/>
+<path d="M26 12.5V5.7" transform="rotate(22.5 26 28)"/>
+<path d="M26 12.5V2.8" transform="rotate(33.75 26 28)"/>
+<path d="M26 12.5V5.7" transform="rotate(45 26 28)"/>
+<path d="M26 12.5V2.8" transform="rotate(56.25 26 28)"/>
+<path d="M26 12.5V5.7" transform="rotate(67.5 26 28)"/>
+<path d="M26 12.5V2.8" transform="rotate(78.75 26 28)"/>
+<path d="M1 28h50m-45 4.5h40M12 37h28m-20 4h12"/>
+</g></svg>

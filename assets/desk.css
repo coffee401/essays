@@ -1,0 +1,87 @@
+.desk {
+  width: min(736px, 90%);
+  margin: clamp(36px, 6vw, 76px) auto 80px;
+  color: var(--ink);
+  font: 1rem/1.8 var(--sans);
+}
+.desk [hidden] { display: none; }
+.desk .desk-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .8rem;
+}
+.desk :is(h1, h2, h3) {
+  margin: 0;
+  color: var(--ink);
+  font: normal clamp(1.8rem, 4vw, 2.35rem)/1.4 var(--song);
+  letter-spacing: .06em;
+}
+.desk h2 { font-size: 1.45rem; }
+.desk h3 { font-size: 1.25rem; }
+.desk p { margin: .7rem 0; }
+.desk a, .desk button {
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.desk a { text-decoration: underline; text-underline-offset: .35em; }
+.desk :is(button, input, textarea) {
+  appearance: none;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background-color: transparent;
+  padding: .46rem .9rem;
+}
+.desk :is(input, textarea) {
+  display: block;
+  margin: .4rem 0;
+  color: var(--ink);
+  box-sizing: border-box;
+  width: 100%;
+  font: 1rem/1.8 var(--sans);
+}
+.desk :is(input, textarea)::placeholder { color: var(--muted); }
+.desk button:hover { border-color: var(--accent); }
+.desk :is(button, a, input, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.desk .desk-save { background-color: var(--ink); color: var(--paper); }
+.desk .desk-save:hover { opacity: .86; }
+.desk :is(label, small, #desk-count, #desk-note) {
+  display: block;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.desk label { min-width: 0; }
+.desk .desk-bar {
+  border-block: 1px solid var(--rule);
+  padding: 1.2rem 0;
+  margin: 1.7rem 0;
+}
+.desk .desk-bar > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.desk .desk-top {
+  display: grid;
+  grid-template-columns: 1fr minmax(12rem, 28%);
+  gap: .5rem 1.4rem;
+  margin: 0 0 1rem;
+}
+.desk textarea { font: 1.1rem/1.95 var(--song); padding: 1rem; resize: vertical; }
+.desk .desk-actions { margin: 1.3rem 0 .7rem; }
+.desk #desk-note { color: var(--accent); }
+.desk #desk-preview {
+  margin: 2.4rem auto;
+  max-width: 32em;
+  overflow-wrap: anywhere;
+  font: 1.16rem/2 var(--song);
+}
+.desk #desk-preview :is(h2, small) { text-align: center; }
+.desk #desk-preview h2 { font-size: 1.75rem; }
+.desk #desk-preview small { margin: .65rem 0 2.2rem; }
+.desk #desk-preview p { white-space: pre-line; margin: 1.1em 0; }
+.desk .desk-publish { border-top: 1px solid var(--rule); margin-top: 2.2rem; padding-top: 2rem; }
+@media (max-width: 550px) {
+  .desk .desk-top { grid-template-columns: 1fr; }
+  .desk .desk-bar > div { width: 100%; }
+  .desk .desk-bar small { width: 100%; }
+  .desk #desk-count { display: none; }
+}
