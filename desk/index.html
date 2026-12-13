@@ -14,7 +14,7 @@ permalink: /desk/
   <details class="desk-catalog">
     <summary>管理已发布的文章（{{ site.essays.size }}）</summary>
     <p>点击篇名阅读。选择「编辑」后在 GitHub 修改原文并提交，原来的文章链接会保留。</p>
-    {% assign shelf = site.essays | sort: 'date' | reverse %}
+    {% include order.html %}{% assign shelf = essays %}
     {% for essay in shelf %}
     <div class="desk-entry">
       <a href="{{ essay.url | relative_url }}" target="_blank" rel="noopener">{{ essay.title | escape }}</a>

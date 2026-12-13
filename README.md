@@ -1,24 +1,28 @@
-# 日光之下
+# 晴天请这边坐
 
-[阅读随笔](https://coffee401.github.io/essays/) · [整理文章](https://coffee401.github.io/essays/desk/) · [管理已发表文章](https://github.com/coffee401/essays/tree/main/_essays)
+[读随笔](https://coffee401.github.io/essays/)　[整理新稿](https://coffee401.github.io/essays/desk/)　[管理已发表的文章](https://github.com/coffee401/essays/tree/main/_essays)
 
-中文随笔集的公开样站，使用 GitHub Pages 内置的 Jekyll 构建，无需另设服务器。五篇排版样文、文中人物及日期均为虚构。样文和封面由 AI 生成。
+记忆会因遗忘而模糊，所以需要文字来见证。用来说明，那确实发生过，而此刻，我还在这里。
 
-## 发表一篇文章
+—— 《在遗忘之前，回答今天》
 
-1. 用较新版本的浏览器打开「整理文章」。在本机导入 .docx、UTF-8 文本或 Markdown，也可以直接粘贴。
-2. 核对标题、日期、分段和预览效果。可在空行之间单独写一行以 `## ` 开头的小标题。导入只提取文字和基本段落，不复制图片、页眉、批注和复杂样式。不要关闭尚未下载的稿件。
-3. 下载生成的 Markdown 文件并保留原稿。页面不会自动上传。
-4. 确认已是可以公开的定稿。登录有写入权限的 GitHub 账号，点击[上传定稿](https://github.com/coffee401/essays/upload/main/_essays)，选择刚下载的 .md 文件，提交至 main。可以一次上传多篇。
-5. 在 [Actions](https://github.com/coffee401/essays/actions) 查看 Pages 构建状态。完成后刷新目录即可。
+![湖畔的一张长椅](assets/lakeside.webp)
 
-也可以把生成的 .md 文件放入本地仓库的 `_essays` 文件夹，通过 GitHub Desktop 提交、推送。修改旧文时编辑已有文件，保留原文件名，避免重复发布和链接变动。
+## 翻阅和摘录
 
-**仓库和历史提交均为公开信息。** 只放准备公开的文字。不要提交草稿、密钥或原始 Word 文件。删除公开文件不会自动清除历史记录。整理页对外可见，只有通过 GitHub 权限验证的协作者能够将改动提交到主分支。
+随笔按写作时间从近到远排列。可以按年份筛选、全文检索，或点「随手翻翻」。轻点篇首小画会有回应。
+在文中点「摘录」，再点要留下的段落。再点同一段可取消。选择「完成」退出。已摘下的文字和上次读到的位置仅保存在当前浏览器，清理浏览器数据可能会丢失。页脚可切换动效。
 
-## 编排和维护
+## 继续写
 
-- 在定稿的头部加一行 `featured: true` 选为卷首。只保留一篇卷首，若未指定则采用日期最新的随笔。将 `description` 换为一行短摘句，可选填 `second_line` 作为第二行。
-- 在 `_config.yml` 末尾用注释中的 exclude 行替换当前行，可以让五篇样文退出生成结果。确认页面更新，并把 `about.html` 改为自己的文字。移除排版样文不会抹去其公开历史。
-- 站名在 `_config.yml`，版式与配色在 `assets/site.css`，阅读页在 `_layouts/essay.html`。
-- 搜索按需读取站内的公开文章索引。字号和夜间模式偏好仅保存在当前浏览器。不使用外部字体、跟踪脚本或第三方评论。
+1. 在整理页导入 .docx、UTF-8 文本或 Markdown，也可以直接粘贴。核对标题、原始写作日期和分段。小标题单独成段，在行首写两个井号和空格。图片和复杂样式请单独处理。
+2. 预览后下载 Markdown 定稿。原稿请单独备份，网页不会保存或自动上传输入的文稿。
+3. 用有写入权限的账号登录 GitHub，在[文章目录](https://github.com/coffee401/essays/upload/main/_essays)上传定稿并提交。也可以用 GitHub Desktop 提交并推送到 main 分支。只发布准备公开的内容，**公开仓库的历史提交也可以被看到**。
+4. 在 [Actions](https://github.com/coffee401/essays/actions) 查看部署进度。GitHub Pages 自动更新目录、篇数、年份、相邻篇目和搜索索引。编辑旧文请保留文件名，以免改变链接。
+
+## 编排
+
+- 每篇对应 `_essays` 下的一个 Markdown 文件。title、date、description 分别对应篇名、日期和目录短句。
+- 同日稿件按文件名升序排列。系列文章用同一文件名前缀和顺序号，元数据 series 为系列名，part 为序号。首页选段由 index.html 单独编排。
+- mood 对应篇首插画，可选 sun（长椅）、night（星夜）、track（跑道）、river（江面）、lake（木屋）、lens（显微镜）、flower（花枝）、wind（风）、sound（耳机）、compass（指南针）。
+- 封面为专为本站生成的湖畔插画。页面使用本机字体与本地资源，不接入广告或第三方跟踪脚本。

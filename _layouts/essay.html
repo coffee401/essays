@@ -1,26 +1,42 @@
 ---
 layout: default
 ---
-<article class="paper">
+{% include order.html %}
+{% for e in essays %}{% if e.url == page.url %}
+  {% unless forloop.first %}{% assign prior_i = forloop.index0 | minus: 1 %}{% assign prior = essays[prior_i] %}{% endunless %}
+  {% assign following = essays[forloop.index] %}
+{% endif %}{% endfor %}
+<article class="paper entry">
   <header class="piece-head">
+    <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
     <h1>{{ page.title | escape }}</h1>
-    <div class="details"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time>{% if page.sample %}<span>排版样文</span>{% endif %}</div>
+    <div class="details"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time></div>
   </header>
+  <nav class="ribbon" aria-label="阅读工具">
+    <a href="{{ '/' | relative_url }}#contents">目录</a>
+    <button type="button" id="chapters" aria-haspopup="dialog" hidden>小节</button>
+    <span class="space"></span>
+    <button type="button" id="clip" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4q0-1 1-1h12q1 0 1 1v17l-7-5z"/></svg><span>摘录</span></button>
+    <button type="button" id="font" aria-expanded="false" aria-controls="fonts">字号</button>
+    <button type="button" id="copy">分享</button>
+    <div id="fonts" hidden>
+      <button id="smaller" type="button" aria-label="减小字号">小</button><button id="normal" type="button">默认</button><button id="larger" type="button" aria-label="增大字号">大</button>
+    </div>
+    <span class="rule"><i></i></span>
+  </nav>
+  <dialog id="outline" aria-labelledby="parts-head">
+    <form method="dialog"><h2 id="parts-head">小节</h2><button type="submit" class="icon" aria-label="关闭小节"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M4 20 20 4"/></svg></button></form>
+    <div class="sections"></div>
+  </dialog>
   <div class="prose">{{ content }}</div>
   <div class="coda" aria-hidden="true"></div>
-  <div class="reading-tools">
-    <a href="{{ '/' | relative_url }}#contents">返回目录</a>
-    <button id="smaller" type="button" aria-label="减小正文字号">小</button>
-    <button id="larger" type="button" aria-label="增大正文字号">大</button>
-    <button id="copy" type="button">复制链接</button>
-  </div>
-  {% assign pieces = site.essays | sort: 'date' | reverse %}
-  {% for piece in pieces %}{% if piece.url == page.url %}
-    {% unless forloop.first %}{% assign previous_i = forloop.index0 | minus: 1 %}{% assign previous = pieces[previous_i] %}{% endunless %}
-    {% assign next = pieces[forloop.index] %}
-  {% endif %}{% endfor %}
-  <nav class="turn" aria-label="相邻文章">
-    {% if previous %}<a href="{{ previous.url | relative_url }}"><span>上一篇</span>{{ previous.title | escape }}</a>{% endif %}
-    {% if next %}<a class="next" href="{{ next.url | relative_url }}"><span>下一篇</span>{{ next.title | escape }}</a>{% endif %}
+  {% if page.series %}{% assign others = essays | where: "series",page.series | sort: "part" %}
+  <nav class="paired" aria-label="同系列文章">{% for other in others %}{% unless other.url == page.url %}
+    <a href="{{ other.url | relative_url }}"><small>{% if other.part > page.part %}接着读{% else %}回看前篇{% endif %}</small>《{{ other.title | escape }}》</a>
+  {% endunless %}{% endfor %}</nav>
+  {% endif %}
+  <nav class="turn" aria-label="按日期阅读">
+    {% if prior %}{% unless page.series and prior.series == page.series %}<a href="{{ prior.url | relative_url }}"><span>上一篇</span>{{ prior.title | escape }}</a>{% endunless %}{% endif %}
+    {% if following %}{% unless page.series and following.series == page.series %}<a class="next" href="{{ following.url | relative_url }}"><span>下一篇</span>{{ following.title | escape }}</a>{% endunless %}{% endif %}
   </nav>
 </article>

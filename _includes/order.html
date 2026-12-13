@@ -1,0 +1,6 @@
+{%- assign groups = site.essays | sort: "date" | reverse | group_by_exp: "doc", "doc.date | date: '%Y-%m-%d'" -%}
+{%- assign essays = "" | split: "," -%}
+{%- for group in groups -%}
+  {%- assign same_day = group.items | sort: 'path' -%}
+  {%- assign essays = essays | concat: same_day -%}
+{%- endfor -%}

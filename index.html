@@ -1,39 +1,55 @@
 ---
 layout: default
 ---
-{% assign essays = site.essays | sort: "date" | reverse %}
-{% assign selected = essays | where: 'featured', true | first %}
-{% assign lead = selected | default: essays.first %}
-{% assign samples = essays | where: 'sample', true | size %}
+{% include order.html %}
+{% assign years = essays | group_by_exp: 'e', "e.date | date: '%Y'" %}
 <div class="frame">
-  {% if lead %}
-  <section class="cover" aria-labelledby="cover-title">
-    <img src="{{ '/assets/noon.webp' | relative_url }}" width="2172" height="724" alt="白墙旁，海面上有一只小小的白帆，远处是山。" fetchpriority="high">
-    <div class="cover-text">
-      <div class="kicker">卷首随笔{% if lead.sample %}<span>样文</span>{% endif %}</div>
-      <h1 id="cover-title"{% if lead.title.size > 6 %} class="long"{% endif %}>{{ lead.title | escape }}</h1>
-      <p>{{ lead.description | default: lead.excerpt | strip_html | strip | truncate: 36 | escape }}{% if lead.second_line %}<br>{{ lead.second_line | escape }}{% endif %}</p>
-      <a class="read" href="{{ lead.url | relative_url }}" aria-label="阅读全文，{{ lead.title | escape }}">阅读全文</a>
+  <h1 class="sr">{{ site.title }}</h1>
+  <section class="vista" aria-label="随笔选段">
+    <div class="scene">
+      <img src="{{ '/assets/lakeside.webp' | relative_url }}" width="2172" height="724" alt="湖边，阳光透过树叶落在一张空长椅上，远处有帆船和一座塔。" fetchpriority="high">
+      <span class="light" aria-hidden="true"></span>
+      <div class="breeze" aria-hidden="true">{% for i in (1..5) %}<i></i>{% endfor %}</div>
+    </div>
+    <div class="passage">
+      <span aria-hidden="true" class="quotes">“</span>
+      <div class="slides" aria-live="polite">
+        {% assign piece = essays | where: "url", "/read/sunny-seat/" | first %}
+        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}"><span>等天晴，<br>公园的草坪上就长满了人。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
+        {% assign piece = essays | where: "url", "/read/before-forgetting/" | first %}
+        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}" hidden><span>偶尔我等他，<br>时常他等我。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
+        {% assign piece = essays | where: "url", "/read/march/" | first %}
+        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}" hidden><span>春的热烈，<br>从来都不止在枝头。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
+        {% assign piece = essays | where: "url", "/read/nantong-2/" | first %}
+        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}" hidden><span>下架之后，<br>味道就停留在那个夏天。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
+        {% assign piece = essays | where: "url", "/read/fare/" | first %}
+        {% if piece %}<a class="slide" href="{{ piece.url | relative_url }}" hidden><span>我们的对话就这样嵌在<br>时高时低的音乐里。</span><cite>《{{ piece.title | escape }}》</cite></a>{% endif %}
+      </div>
+      <div class="pager">
+        <button id="prev-quote" aria-label="上一段" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4 7 10l6 6"/></svg></button>
+        <div id="dots"></div>
+        <button id="next-quote" aria-label="下一段" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
+      </div>
     </div>
   </section>
-  {% endif %}
   <section id="contents" aria-labelledby="contents-title">
     <div class="list-head">
-      <h2 id="contents-title">随笔目录</h2>
-      <span class="count">共 {{ essays.size }} 篇{% if samples == essays.size and samples != 0 %}样文{% endif %}</span>
-      <button type="button" id="order" aria-label="当前按日期从新到旧，切换为从旧到新">
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h9M2 10h6M2 15h3M15 3v14m-3.5-3.5L15 17l3.5-3.5"/></svg>
-        <span>最新在前</span>
+      <h2 id="contents-title">随笔</h2>
+      <span class="count" aria-live="polite">共 {{ essays.size }} 篇</span>
+      <button id="shuffle" type="button" title="从当前目录里随机读一篇">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-1 4-3M14 9c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>随手翻翻
       </button>
+      <label class="years"><select id="year" aria-label="按写作年份筛选"><option value="">全部年份</option>{% for y in years %}<option value="{{ y.name }}">{{ y.name }} 年</option>{% endfor %}</select><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg></label>
     </div>
     <ul id="shelf">
-      {% for essay in essays %}
-      <li><a href="{{ essay.url | relative_url }}">
-        <span class="row-title">{{ essay.title | escape }}{% if essay.sample and samples != essays.size %}<small>样文</small>{% endif %}</span>
-        <span class="row-note">{{ essay.description | default: essay.excerpt | strip_html | strip | truncate: 34 | escape }}</span>
-        <time datetime="{{ essay.date | date: '%Y-%m-%d' }}">{{ essay.date | date: "%Y.%m.%d" }}</time>
+      {% for e in essays %}
+      <li data-year="{{ e.date | date: '%Y' }}"><a href="{{ e.url | relative_url }}">
+        <span class="row-title">{{ e.title | escape }}</span>
+        <span class="row-note">{{ e.description | default: e.excerpt | strip_html | strip | truncate: 28 | escape }}</span>
+        <time datetime="{{ e.date | date: '%Y-%m-%d' }}">{{ e.date | date: "%Y.%m.%d" }}</time>
       </a></li>
-      {% else %}<li class="empty">等待第一篇随笔。</li>{% endfor %}
+      {% endfor %}
     </ul>
+    <button type="button" id="more" hidden>再翻一页</button>
   </section>
 </div>

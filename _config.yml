@@ -1,5 +1,5 @@
-title: 日光之下
-description: 一本慢慢写成的中文随笔集。
+title: 晴天请这边坐
+description: 关于朋友、阅读和日常生活的中文随笔。记忆会因遗忘而模糊，所以需要文字来见证。
 lang: zh-CN
 url: "https://coffee401.github.io"
 baseurl: "/essays"
@@ -15,6 +15,5 @@ defaults:
       type: essays
     values:
       layout: essay
-exclude: [README.md, LICENSE, drafts, node_modules, vendor]
-# 正式发表时，把上面一行换成下面一行并去掉开头的 # 与空格，可下架全部示例。
-# exclude: [README.md, LICENSE, drafts, node_modules, vendor, _essays/sample-noon.md, _essays/sample-library.md, _essays/sample-mirrors.md, _essays/sample-postcard.md, _essays/sample-stools.md]
+      mood: sun
+exclude: [README.md, LICENSE, drafts, node_modules, vendor, assets/noon.webp]

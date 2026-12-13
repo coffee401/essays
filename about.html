@@ -4,12 +4,11 @@ title: 关于
 permalink: /about/
 ---
 <article class="paper about">
-  <header class="piece-head"><img src="{{ '/assets/sun.svg' | relative_url }}" width="48" height="41" alt=""><h1>关于日光之下</h1></header>
+  <header class="piece-head"><img src="{{ '/assets/sun.svg' | relative_url }}" width="48" height="41" alt=""><h1>晴天请这边坐</h1></header>
   <div class="prose">
-    <p>一面白墙挡住了半片海。人坐在墙边，能看见的只有一小截航程。</p>
-    <p>我想，随笔大致也是这样。</p>
-    <p>这里收着一些短篇。可以从<a href="{{ '/' | relative_url }}">卷首</a>读起，也可以在<a href="{{ '/' | relative_url }}#contents">目录</a>里，挑一个让你想停一停的题目。</p>
+    <p>记忆会因遗忘而模糊，所以需要文字来见证。用来说明，那确实发生过，而此刻，我还在这里。</p>
+    <p class="credit"><a href="{{ '/read/before-forgetting/' | relative_url }}">《在遗忘之前，回答今天》</a></p>
   </div>
-  {% assign samples = site.essays | where: 'sample', true | size %}
-  {% if samples > 0 %}<aside class="colophon">本站处于试排阶段。标有「样文」的篇目及其日期均为虚构，用来展示排版与阅读体验。封面与样文由 AI 生成。</aside>{% endif %}
+  <a class="place" href="{{ '/read/sunny-seat/' | relative_url }}"><img src="{{ '/assets/lakeside.webp' | relative_url }}" alt="读《晴天请这边坐》"></a>
+  <p class="colophon">这里按写作日期收着一些随笔。有时是朋友，有时是一本书，有时是一个还没想明白的问题。可以<a href="{{ '/' | relative_url }}#contents">从目录开始</a>，也可以先坐一会儿。</p>
 </article>

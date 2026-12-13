@@ -1,0 +1,72 @@
+.vignette {
+  --v-ink:#594434;
+  --v-leaf:#bdc3a5;
+  --v-water:#d5e2e2;
+  --v-clay:#efc0a7;
+  display:block;
+  width:126px;
+  margin:0 auto 18px;
+  padding:0;
+  border:0;
+  background:none;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+[data-theme=night] .vignette {
+  --v-ink:#e0c7ab;
+  --v-leaf:#63725b;
+  --v-water:#374d57;
+  --v-clay:#854b3a;
+}
+.vignette:empty {display:none}
+.vignette svg {display:block;width:100%;height:auto;overflow:visible;stroke-linejoin:round;stroke-linecap:round}
+.vignette g[class] {transform-box:fill-box;transform-origin:center}
+
+.vignette .v-fall {--v-pose:translate(9px,30px) rotate(110deg);--v-play:v-fall 2.1s}
+.vignette .v-shine {--v-pose:scale(1.55)}
+.vignette .v-spark {--v-pose:scale(1.16)}
+.vignette .v-sail {--v-pose:translate(21px,0) rotate(3deg)}
+.vignette .v-step {--v-pose:scale(1.35);--v-play:v-step 1.25s}
+.vignette .v-meteor {--v-pose:translate(-25px,12px);opacity:0;--v-play:v-meteor 1.5s}
+.vignette .v-beat {--v-pose:scaleY(1.65);--v-play:v-beat .4s 4}
+.vignette .v-spin {--v-pose:rotate(-75deg);--v-play:v-spin 1.9s}
+.vignette .v-gust {--v-pose:translate(13px,-4px) rotate(34deg)}
+.vignette .v-smoke {--v-pose:translate(7px,-5px) scale(1.35);--v-play:v-smoke 1.9s}
+html:not([data-motion=off]) .vignette .v-sway {animation:v-sway 4.6s ease-in-out infinite alternate}
+html:not([data-motion=off]) .vignette .v-glimmer {animation:v-glimmer 3.5s ease-in-out infinite alternate}
+html:not([data-motion=off]) .vignette .v-bob {animation:v-bob 2.7s ease-in-out infinite alternate}
+html:not([data-motion=off]) .vignette .v-tide {animation:v-tide 5s ease-in-out infinite alternate}
+html:not([data-motion=off]) .vignette .v-beat {animation:v-beat 1.9s ease-in-out var(--v-wait) infinite}
+html:not([data-motion=off]) .vignette[data-playing] :is(.v-fall,.v-shine,.v-spark,.v-sail,.v-step,.v-meteor,.v-beat,.v-spin,.v-gust,.v-smoke) {
+  --v-volume:1.86;
+  animation:var(--v-play,v-gesture 1.8s) ease-in-out var(--v-wait) both;
+}
+html[data-motion=off] .vignette[data-alt] :is(.v-fall,.v-shine,.v-spark,.v-sail,.v-step,.v-meteor,.v-beat,.v-spin,.v-gust,.v-smoke) {
+  transform:var(--v-pose);
+  opacity:1;
+}
+@keyframes v-sway {from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
+@keyframes v-glimmer {from{opacity:.66;transform:scale(.95)}to{opacity:1;transform:scale(1.05)}}
+@keyframes v-bob {from{transform:translateY(-1px) rotate(-1deg)}to{transform:translateY(1px) rotate(1deg)}}
+@keyframes v-tide {from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+@keyframes v-gesture {45%,60%{transform:var(--v-pose)}}
+@keyframes v-fall {
+  30%{transform:translate(12px,12px) rotate(70deg)}
+  57%{transform:translate(0,21px) rotate(-18deg)}
+  80%{transform:var(--v-pose);opacity:1}
+  86%{transform:var(--v-pose);opacity:0}
+  87%{transform:translate(0,-4px);opacity:0}
+}
+@keyframes v-meteor {
+  0%{opacity:0;transform:translate(19px,-9px)}
+  25%{opacity:1}
+  77%,100%{opacity:0;transform:translate(-51px,25px)}
+}
+@keyframes v-step {0%{opacity:0;transform:scale(.35)}35%{opacity:1;transform:scale(1.38)}}
+@keyframes v-beat {25%{transform:scaleY(.56)}65%{transform:scaleY(var(--v-volume,1.22))}}
+@keyframes v-spin {12%{transform:rotate(-28deg)}67%{transform:rotate(387deg)}83%{transform:rotate(348deg)}100%{transform:rotate(360deg)}}
+@keyframes v-smoke {
+  40%{transform:var(--v-pose);opacity:.8}
+  60%{transform:translate(12px,-11px);opacity:0}
+  61%{transform:translateY(4px);opacity:0}
+}
