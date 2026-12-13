@@ -35,7 +35,7 @@ img,svg{display:block}
 .skip:focus{left:10px;z-index:4}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-.mast,.brand,.mast nav,.utilities,.icon,.end,.list-head,.details,.turn,dialog form,#shuffle,.years,.pager,#dots,.ribbon,#clip,#fonts,#book-list>div{display:flex;align-items:center}
+.mast,.brand,.mast nav,.utilities,.icon,.end,.list-head,.details,.turn,dialog form,#shuffle,.years,.pager,#dots,.ribbon,#clip,#book-list>div{display:flex;align-items:center}
 .count,.end,.colophon,.details,.turn span,#match-count,.ribbon,.paired small,.aside,#book-list button,#shuffle,.years,#more,#notice{font:400 .875rem/1.7 var(--sans);letter-spacing:.05em;color:var(--muted)}
 .mast,.end,.turn,dialog form{justify-content:space-between}
 .mast{height:clamp(96px,8.6vw,128px)}
@@ -78,7 +78,6 @@ body:not(.home) .mast{border-bottom:1px solid var(--rule)}
 .prose img{max-width:100%;height:auto;margin:auto}
 .prose blockquote{border-left:1px solid var(--accent);margin:1em 0;padding-left:1.4em;color:var(--muted)}
 .coda{width:46px;height:1px;background:var(--accent);margin:64px auto 86px}
-#larger{font-size:1.2rem}
 .turn{align-items:flex-start;margin:38px 0;gap:32px;letter-spacing:.035em;font-size:1.08rem}
 .turn a{max-width:48%;overflow-wrap:anywhere;text-wrap:balance}
 .turn span{display:block;margin-bottom:9px}
@@ -185,17 +184,11 @@ dialog label{font-size:1.3rem;letter-spacing:.075em;font-weight:600}
 .ribbon{position:sticky;top:0;z-index:3;background:var(--paper);margin-bottom:2.5rem;gap:25px;border-top:1px solid var(--rule);line-height:1.55;min-height:53px}
 .ribbon :is(a,button){padding-block:12px}
 .ribbon .space{flex:1}
-.rule{position:absolute;bottom:0;left:0;width:100%;height:1px;background:var(--rule);pointer-events:none}
-.rule i{display:block;position:relative;height:100%;background:var(--accent);width:0}
-.rule i:after{content:"";position:absolute;right:0;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
 .ribbon.floating{box-shadow:0 -25px 0 0 var(--paper),0 8px 13px -5px var(--paper)}
 #clip{gap:5px}
 #clip svg{width:16px;height:16px}
 #clip[aria-pressed=true],#font[aria-expanded=true]{color:var(--accent)}
 #clip[aria-pressed=true] svg{fill:currentColor}
-#fonts{position:absolute;right:0;top:100%;background:var(--paper);width:170px;justify-content:space-around;border:1px solid var(--rule);box-shadow:0 12px 24px #452b120f}
-#fonts button{flex:1}
-#smaller{font-size:.95rem}
 .entry .prose :is(h2,h3,p){scroll-margin-top:65px}
 .entry .prose h2:first-child{margin-top:0}
 .entry .prose p{position:relative;transition:background-color .35s}
@@ -235,7 +228,7 @@ dialog .sections a{display:block;border-top:1px solid var(--rule);padding:1rem 0
 [data-motion=on] .light{animation:shimmer 3.4s ease-in-out infinite alternate}
 [data-motion=on] .breeze i{animation:breeze var(--period) ease-in-out var(--lag) infinite}
 [data-motion=on] .flake{animation:gust 1.95s ease-in-out forwards}
-[data-motion=on] :is(.slide:not([hidden]),.piece-head,dialog[open],#fonts:not([hidden])){animation:arrive .48s ease-out}
+[data-motion=on] :is(.slide:not([hidden]),.piece-head,dialog[open]){animation:arrive .48s ease-out}
 [data-motion=on] .prose p.saved:after{animation:lift .28s ease-out;transform-origin:top}
 [data-motion=on] #notice{transition:opacity .2s,transform .2s}
 [data-motion=on] #shuffle:hover svg{transform:rotate(180deg);transition:transform .5s ease}

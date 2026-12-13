@@ -12,8 +12,8 @@
   const still=()=>root.dataset.motion==='off';
   const wrap=i=>(i%count+count)%count;
   const url=i=>box.dataset.base+sheets[wrap(i)].dataset.sheet+'.webp';
-  const duration=11000;
-  let now=0, target=0, ticket=0, auto=!still(), hover=false, visible=true, swiping=false;
+  const duration=3000;
+  let now=0, target=0, ticket=0, auto=true, reading=false, visible=true, swiping=false;
   let timer, prefetch, touch;
   const cache=new Map();
   function fetchSheet(i) {
@@ -39,7 +39,7 @@
   }
   function schedule(){
     clearTimeout(timer);
-    const run=auto && !still() && visible && !document.hidden && !hover && !swiping;
+    const run=auto && !still() && visible && !document.hidden && !reading && !swiping;
     toggle.hidden=still();
     toggle.setAttribute('aria-label',toggle.title=auto?'暂停自动翻阅':'自动翻阅');
     toggle.classList.toggle('stopped',!auto);
@@ -67,7 +67,6 @@
     schedule();
   }
   async function show(i,manual=true){
-    if(manual)auto=false;
     clearTimeout(timer);
     const seq=++ticket;
     const j=target=wrap(i);
@@ -88,6 +87,9 @@
       return;
     }finally{if(seq===ticket)box.removeAttribute('aria-busy');}
     if(seq!==ticket)return;
+    if(!manual && (!auto || still() || reading || swiping || !visible || document.hidden) && j!==now){
+      target=now;schedule();return;
+    }
     const {scene:key,top,bottom,alt}=sheets[j].dataset;
     const paint=document.createElement('div');
     paint.className='painting';paint.dataset.scene=key;
@@ -101,7 +103,7 @@
     prior.getAnimations().forEach(a=>a.cancel());
     scene.insertBefore(paint,scene.querySelector('.weather'));
     if(!still() && paint.animate){
-      const change=paint.animate([{opacity:0},{opacity:1}],{duration:580,easing:'cubic-bezier(.32,.05,.24,1)'});
+      const change=paint.animate([{opacity:0},{opacity:1}],{duration:460,easing:'cubic-bezier(.32,.05,.24,1)'});
       change.onfinish=change.oncancel=()=>prior.remove();
     }else prior.remove();
     sync(j);
@@ -114,10 +116,20 @@
   $('next-quote').onclick=()=>show(target+1);
   $('prev-quote').onclick=()=>show(target-1);
   chooser.oninput=()=>show(Number(chooser.value)-1);
-  toggle.onclick=()=>{auto=!auto;hover=false;schedule();};
-  box.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;schedule();}});
-  box.addEventListener('pointerleave',()=>{hover=false;schedule();});
-  box.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')){auto=false;schedule();}});
+  chooser.addEventListener('pointerdown',()=>{
+    swiping=true;schedule();
+    const end=()=>{
+      swiping=false;schedule();
+      removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+    };
+    addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  });
+  toggle.onclick=()=>{auto=!auto;schedule();};
+  // Keep the link still while a keyboard user is about to follow it.
+  display.addEventListener('focusin',e=>{
+    if(e.target.matches(':focus-visible')){reading=true;schedule();}
+  });
+  display.addEventListener('focusout',()=>{reading=false;schedule();});
   box.addEventListener('keydown',e=>{
     if(e.target===chooser||e.altKey||e.metaKey||e.ctrlKey)return;
     const nxt={ArrowLeft:target-1,ArrowRight:target+1,Home:0,End:count-1}[e.key];
@@ -143,7 +155,6 @@
   document.addEventListener('visibilitychange',schedule);
   new MutationObserver(()=>{
     if(still()){
-      auto=false;
       scene.querySelectorAll('.painting').forEach(n=>n.getAnimations().forEach(a=>a.finish()));
     }
     schedule();

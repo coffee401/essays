@@ -16,19 +16,46 @@ layout: default
     <a href="{{ '/' | relative_url }}#contents">目录</a>
     <button type="button" id="chapters" aria-haspopup="dialog" hidden>小节</button>
     <span class="space"></span>
+    <button type="button" id="focus-read" aria-pressed="false" title="专注阅读，轻点段落可定位">专注</button>
     <button type="button" id="clip" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4q0-1 1-1h12q1 0 1 1v17l-7-5z"/></svg><span>摘录</span></button>
-    <button type="button" id="font" aria-expanded="false" aria-controls="fonts">字号</button>
+    <button type="button" id="font" aria-expanded="false" aria-controls="fonts" title="字体、字号与页宽">排版</button>
     <button type="button" id="copy">分享</button>
-    <div id="fonts" hidden>
-      <button id="smaller" type="button" aria-label="减小字号">小</button><button id="normal" type="button">默认</button><button id="larger" type="button" aria-label="增大字号">大</button>
+    <div id="fonts" role="group" aria-label="阅读排版" hidden>
+      <div class="typeset-head">
+        <strong>阅读排版</strong>
+        <button id="normal" type="button">恢复默认</button>
+        <button id="close-fonts" class="icon" type="button" aria-label="关闭排版"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+      </div>
+      <div class="typeset-row" role="group" aria-label="字体">
+        <span>字体</span>
+        <label><input type="radio" name="face" value="song" checked><span>宋体</span></label>
+        <label><input type="radio" name="face" value="kai"><span>楷体</span></label>
+        <label><input type="radio" name="face" value="sans"><span>黑体</span></label>
+      </div>
+      <div class="typeset-row sizes" role="group" aria-label="字号">
+        <span>字号</span>
+        <button id="smaller" type="button" aria-label="减小字号">−</button>
+        <output id="size-value" for="smaller larger" aria-label="当前字号"></output>
+        <button id="larger" type="button" aria-label="增大字号">＋</button>
+      </div>
+      <div class="typeset-row" role="group" aria-label="页宽">
+        <span>页宽</span>
+        <label><input type="radio" name="measure" value="narrow"><span><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M7 3h10M7 8h10M7 13h7"/></svg>窄</span></label>
+        <label><input type="radio" name="measure" value="normal" checked><span><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M4 3h16M4 8h16M4 13h10"/></svg>适中</span></label>
+        <label><input type="radio" name="measure" value="wide"><span><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 3h22M1 8h22M1 13h14"/></svg>宽</span></label>
+      </div>
     </div>
-    <span class="rule"><i></i></span>
+    <div class="rule">
+      <i aria-hidden="true"></i>
+      <input id="seek" type="range" min="0" max="100" value="0" aria-label="阅读进度" title="拖动跳转阅读位置">
+      <span id="percent" aria-hidden="true"></span>
+    </div>
   </nav>
   <dialog id="outline" aria-labelledby="parts-head">
     <form method="dialog"><h2 id="parts-head">小节</h2><button type="submit" class="icon" aria-label="关闭小节"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M4 20 20 4"/></svg></button></form>
     <div class="sections"></div>
   </dialog>
-  <div class="prose">{{ content }}</div>
+  <div class="prose">{{ content }}<span class="guide" aria-hidden="true"></span></div>
   <div class="coda"><button aria-label="回到篇首" title="回到篇首" type="button"><img src="{{ '/assets/sun.svg' | relative_url }}" alt=""></button></div>
   {% if page.series %}{% assign others = essays | where: "series",page.series | sort: "part" %}
   <nav class="paired" aria-label="同系列文章">{% for other in others %}{% unless other.url == page.url %}
