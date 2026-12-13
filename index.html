@@ -44,7 +44,7 @@ layout: default
     <ul id="shelf">
       {% for e in essays %}
       <li data-year="{{ e.date | date: '%Y' }}"><a href="{{ e.url | relative_url }}">
-        <span class="row-title">{{ e.title | escape }}</span>
+        <span class="row-title">{{ e.title | escape | replace: "？先", '？<br class="title-pause">先' }}</span>
         <span class="row-note">{{ e.description | default: e.excerpt | strip_html | strip | truncate: 28 | escape }}</span>
         <time datetime="{{ e.date | date: '%Y-%m-%d' }}">{{ e.date | date: "%Y.%m.%d" }}</time>
       </a></li>

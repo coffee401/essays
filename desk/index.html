@@ -38,6 +38,12 @@ permalink: /desk/
         <label>篇名<input id="desk-title" type="text" placeholder="文章标题" required maxlength="120"></label>
         <label>写作日期<input id="desk-date" type="date" required min="1000-01-01" max="9999-12-31"></label>
       </div>
+      <div class="desk-top">
+        <label>目录摘句（可选）<input id="desk-excerpt" type="text" maxlength="90" placeholder="留空时自动取自第一段"></label>
+        <label>篇首插画<select id="desk-mood">
+          <option value="sun">晴天长椅</option><option value="night">星夜</option><option value="flower">花枝</option><option value="wind">风里的树叶</option><option value="river">江面小船</option><option value="lake">湖边木屋</option><option value="sound">耳机与声波</option><option value="track">操场跑道</option><option value="compass">指南针</option><option value="lens">显微镜</option>
+        </select></label>
+      </div>
       <label>正文<textarea id="desk-text" rows="11" required maxlength="100000" placeholder="粘贴正文，或从文件导入。"></textarea></label>
       <small>只保留文字与分段。空一行分段，用「## 」标记小标题。图片及复杂格式请另行处理。</small>
     </div>
@@ -55,4 +61,4 @@ permalink: /desk/
     <a href="https://github.com/coffee401/essays/upload/main/_essays" target="_blank" rel="noopener noreferrer">前往 GitHub 上传定稿</a>
   </section>
 </div>
-<script defer src="{{ '/assets/desk.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/desk.js' | relative_url }}?v=3"></script>

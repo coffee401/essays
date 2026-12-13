@@ -93,10 +93,18 @@
       note.textContent = '正在本机读取文件…';
       let body = /\.docx$/i.test(draft.name) ? await wordText(await draft.arrayBuffer()) : await draft.text();
       body = body.replace(/\r\n?/g, '\n').trim();
-      let name = '', written = '';
+      let name = '', written = '', mood='sun', excerpt='';
+      const printed = body.match(/^([^\n]{1,120})\n+（(\d{4})年(\d{1,2})月(\d{1,2})日）\n+([\s\S]+)$/);
+      if(printed){
+        name=printed[1].trim();
+        written=printed[2]+'-'+printed[3].padStart(2,'0')+'-'+printed[4].padStart(2,'0');
+        body=printed[5].trim().replace(/^(（[一二三四五六七八九十]+）|[一二三四五六七八九十]+、)([^\n]{1,35})$/gm,'## $1$2');
+      }
       if (/\.(md|markdown)$/i.test(draft.name)) {
         const header = body.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
         if (header) {
+          mood = header[1].match(/^mood: *([a-z]+)$/m)?.[1] || 'sun';
+          try { excerpt=JSON.parse(header[1].match(/^description: *(.+)$/m)?.[1] || '""'); }catch{}
           const raw = header[1].match(/^title:[ \t]*(.+)$/m)?.[1];
           if (raw) {
             try { name = String(JSON.parse(raw)); }
@@ -120,7 +128,10 @@
       }
       showEditor();
       title.value = (name || draft.name.replace(/\.[^.]+$/, '')).slice(0, title.maxLength);
-      if (written) date.value = written;
+      date.value=written || new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+      get('mood').value=mood;
+      if(!get('mood').value)get('mood').value='sun';
+      get('excerpt').value=excerpt;
       suffix = nonce();
       text.value = body;
       title.setCustomValidity('');
@@ -172,13 +183,14 @@
     if (!validate()) return;
     const paragraphs = blocks();
     const first = (paragraphs.find(p => !p.heading) || paragraphs[0]).lines.join(' ');
-    const description = Array.from(first).slice(0, 68).join('');
+    const description = get('excerpt').value.trim() || Array.from(first).slice(0, 68).join('');
     const md = [
       '---',
       'title: ' + yamlString(title.value.trim()),
       'date: ' + date.value,
       'description: ' + yamlString(description),
       'sample: false',
+      'mood: ' + get('mood').value,
       'render_with_liquid: false',
       '---', '',
       paragraphs.map(({ heading, lines }) => (heading ? '## ' : '') + lines.map(escapeProse).join('  \n')).join('\n\n'),

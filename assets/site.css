@@ -299,3 +299,23 @@ dialog .sections a{display:block;border-top:1px solid var(--rule);padding:1rem 0
   .ribbon{gap:10px}
 }
 @media print{.mast,.end,.ribbon,.turn,.paired,.pager,.breeze{display:none}.paper{width:100%;margin:0}:root{--paper:white;--ink:black;--muted:#333}}
+.desk #desk-mood{width:100%;border:1px solid var(--rule);padding:.46rem .8rem;margin:.4rem 0;background:var(--paper);color:var(--ink);font:1rem/1.8 var(--sans);height:calc(2.72rem + 2px);display:block}
+.scene::before{background:linear-gradient(90deg,transparent 10%,#ffebcce3 25%,#ffebcce0 32%,transparent 42%);mask-image:linear-gradient(transparent 5%,black 32%,black 68%,transparent 94%)}
+[data-theme=night] .scene::after{background:linear-gradient(90deg,#191a16e6 6%,#191a16d6 34%,#1f25354d 72%)}
+.title-pause{display:none}
+.coda{background:none;height:auto;width:fit-content;margin:62px auto}
+.coda button{padding:10px}
+.coda img{width:36px;height:auto}
+[data-theme=night] .coda img{filter:brightness(1.6) saturate(.68)}
+[data-motion=on] .coda img{transition:transform .56s cubic-bezier(.22,.7,.15,1)}
+[data-motion=on] .coda button:hover img{transform:translateY(-7px) scale(1.1)}
+@media (max-width:515px){
+  .title-pause{display:block}
+  .entry .piece-head .compound{font-size:clamp(1.38rem,6.4vw,1.69rem)}
+  #shelf .row-title{line-height:1.7}
+}
+@media(max-width:740px){[data-theme=night] .scene::after{background:#191a1638}}
+@view-transition{navigation:auto}
+html[data-motion=off]::view-transition-group(*),html[data-motion=off]::view-transition-old(*),html[data-motion=off]::view-transition-new(*){animation:none!important}
+html[data-motion=on]::view-transition-new(root){animation:open-page .36s ease-out}
+@keyframes open-page{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}

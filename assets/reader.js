@@ -140,3 +140,4 @@
   addEventListener('load',locate);
   addEventListener('hashchange',locate);
 })();
+document.querySelector('.coda button').onclick=()=>window.scrollTo({top:0,behavior:document.documentElement.dataset.motion==='off'?'instant':'smooth'});

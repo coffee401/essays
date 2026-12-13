@@ -9,7 +9,7 @@ layout: default
 <article class="paper entry">
   <header class="piece-head">
     <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
-    <h1>{{ page.title | escape }}</h1>
+    <h1{% if page.title contains '？先' %} class="compound"{% endif %}>{{ page.title | escape | replace: "？先", '？<br class="title-pause">先' }}</h1>
     <div class="details"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time></div>
   </header>
   <nav class="ribbon" aria-label="阅读工具">
@@ -29,7 +29,7 @@ layout: default
     <div class="sections"></div>
   </dialog>
   <div class="prose">{{ content }}</div>
-  <div class="coda" aria-hidden="true"></div>
+  <div class="coda"><button aria-label="回到篇首" title="回到篇首" type="button"><img src="{{ '/assets/sun.svg' | relative_url }}" alt=""></button></div>
   {% if page.series %}{% assign others = essays | where: "series",page.series | sort: "part" %}
   <nav class="paired" aria-label="同系列文章">{% for other in others %}{% unless other.url == page.url %}
     <a href="{{ other.url | relative_url }}"><small>{% if other.part > page.part %}接着读{% else %}回看前篇{% endif %}</small>《{{ other.title | escape }}》</a>
