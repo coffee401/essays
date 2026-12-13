@@ -3,6 +3,7 @@
   const $=id=>document.getElementById(id);
   const root=document.documentElement;
   const box=document.querySelector('.vista');
+  if (!box) return;
   const sheets=[...box.querySelectorAll('.slide')];
   if (!sheets.length) {box.hidden=true;return;}
   const scene=box.querySelector('.scene');
@@ -111,8 +112,7 @@
   chooser.max=count;
   $('total').textContent=number(count);
   box.querySelector('.pager').hidden=count<2;
-  if(sheets[0].dataset.scene==='lakeside')sync(0);
-  else show(0,false);
+  sync(0);
   $('next-quote').onclick=()=>show(target+1);
   $('prev-quote').onclick=()=>show(target-1);
   chooser.oninput=()=>show(Number(chooser.value)-1);

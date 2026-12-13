@@ -1,0 +1,261 @@
+'use strict';
+// Run with node --test _study/server.test.cjs. Only test-owned directories and loopback HTTP are used.
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const http=require('node:http');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {createHash}=require('node:crypto');
+const {makeServer,catalog,plan}=require('./server.cjs');
+const model=require('../assets/study-model.js');
+
+const head='a'.repeat(40), sha='b'.repeat(40);
+const article=(overrides={})=>({
+  id:'c'.repeat(24),section:'essays',slug:'first',title:'第一篇',date:'2024-03-08',
+  mood:'sun',blocks:[{type:'p',text:'写在纸上的第一句。'}],...overrides
+});
+const reading=overrides=>article({section:'tashan',kind:'full',author:'原作者',source:'原刊',...overrides});
+const image={
+  type:'image',size:'normal',width:1,height:1,caption:'图一 <原图>',alt:'原图',
+  raw:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aL0AAAAASUVORK5CYII=',
+  thumb:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
+};
+const md=title=>'---\r\ntitle: "'+title+'"\r\ndate: 2024-03-03\r\nmood: river\r\n---\r\n\r\n旧稿。\r\n';
+function fixture(t){
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-study-'));
+  const dir=path.join(root,'repo'),store=path.join(root,'drafts');
+  for(const folder of ['_essays','_tashan','desk'])fs.mkdirSync(path.join(dir,folder),{recursive:true});
+  const write=(key,data)=>{
+    const file=path.join(dir,key);
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    fs.writeFileSync(file,data);
+  };
+  write('desk/index.html','<h1>书房</h1>');
+  const commits=[],state={login:'Coffee401',head},requests=[];
+  const repo={
+    async status(){requests.push('status');return state;},
+    async publish(change){commits.push(change);return {sha};},
+    async progress(ref){requests.push(ref);return {sha:ref,done:true};}
+  };
+  let server;
+  t.after(async()=>{
+    if(server)await new Promise(resolve=>server.close(resolve));
+    fs.rmSync(root,{recursive:true,force:true});
+  });
+  async function start(){
+    const local=await makeServer({dir,store,repo,open:false});
+    server=local.server;
+    const addr=new URL(local.url);
+    assert.equal(addr.hostname,'127.0.0.1');
+    const defaults={'Origin':addr.origin,'X-Study':addr.hash.slice(1),'Content-Type':'application/json'};
+    return (route,payload={},headers={},method='POST')=>new Promise((resolve,reject)=>{
+      const req=http.request({
+        host:'127.0.0.1',port:addr.port,method,agent:false,
+        path:route.startsWith('/')?route:'/api/'+route,headers:{...defaults,...headers}
+      },res=>{
+        let body='';
+        res.setEncoding('utf8');
+        res.on('data',part=>{body+=part;});
+        res.on('end',()=>{
+          try {
+            const json=res.headers['content-type']?.startsWith('application/json');
+            resolve({status:res.statusCode,body:json&&body?JSON.parse(body):body,headers:res.headers});
+          } catch(error){reject(error);}
+        });
+      });
+      req.on('error',reject);
+      req.setTimeout(5000,()=>req.destroy(Error('本地书房请求超时')));
+      req.end(method==='POST'?JSON.stringify(payload):undefined);
+    });
+  }
+  return {dir,store,repo,write,commits,state,requests,start};
+}
+const publish=(doc,action='publish')=>({base:head,action,doc});
+
+test('书房只读静态入口不泄露会话信息，API 要求正确的请求来源、令牌和 JSON POST',async t=>{
+  const f=fixture(t),call=await f.start();
+  const home=await call('/essays/desk/',{},{},'GET');
+  assert.equal(home.status,200);
+  assert.equal(home.body,'<h1>书房</h1>');
+  assert.equal(home.headers['cache-control'],'no-store');
+  assert.equal(home.headers['x-content-type-options'],'nosniff');
+  for(const headers of [
+    {Host:'wrong.invalid'},{Origin:'https://other.invalid'},{'X-Study':''},{'X-Study':'not-this-session'},
+    {'Content-Type':'text/plain'}
+  ]) assert.equal((await call('publish',publish(article()),headers)).status,403);
+  assert.equal((await call('status',{},{},'GET')).status,403);
+  assert.equal((await call('/essays/_study/server.cjs',{},{},'GET')).status,403);
+  assert.deepEqual(f.requests,[]);
+  assert.deepEqual(f.commits,[]);
+  assert.deepEqual((await call('status')).body,f.state);
+  assert.equal((await call('progress',{sha:'bad'})).status,400);
+  assert.deepEqual((await call('progress',{sha})).body,{sha,done:true});
+  assert.deepEqual(f.requests,['status',sha]);
+});
+
+test('空标题草稿可单独创建、更新、读取、删除，列表不含正文或图片',async t=>{
+  const f=fixture(t),call=await f.start();
+  const doc=article({title:'',blocks:[image]});
+  assert.equal((await call('draft-save',{doc})).status,200);
+  assert.deepEqual((await call('draft-read',{id:doc.id})).body,doc);
+  doc.title='新标题';
+  doc.blocks.push({type:'p',text:'本机保留'});
+  assert.equal((await call('draft-save',{doc})).status,200);
+  assert.deepEqual(fs.readdirSync(f.store),[doc.id+'.json']);
+  const {body}=await call('draft-list');
+  assert.equal(body.length,1);
+  assert.equal(body[0].title,doc.title);
+  assert.ok(!('blocks' in body[0]));
+  assert.deepEqual((await call('draft-read',{id:doc.id})).body,doc);
+  assert.equal((await call('draft-drop',{id:'bad'})).status,400);
+  assert.equal((await call('draft-drop',{id:doc.id})).status,200);
+  assert.deepEqual((await call('draft-list')).body,[]);
+  assert.equal((await call('draft-read',{id:doc.id})).status,400);
+  assert.deepEqual(f.requests,[]);
+  assert.deepEqual(f.commits,[]);
+});
+
+test('新随笔只产生一个正文变更，草稿编号不写入文件，正文按纯文字转义',t=>{
+  const f=fixture(t);
+  const doc=article({blocks:[
+    {type:'h2',text:'小节一'},{type:'quote',text:'一句 & 一句'},
+    {type:'table',rows:[['甲','乙'],['1','2']]},{type:'p',text:'<em>正文</em>\n下一行 {{ 页码 }}'}
+  ]});
+  const change=plan(f.dir,doc,'publish');
+  assert.deepEqual(change.remove,[]);
+  assert.deepEqual(Object.keys(change.files),['_essays/first.html']);
+  const raw=change.files['_essays/first.html'].toString();
+  const {meta,body}=model.header(raw);
+  assert.ok(!raw.includes(doc.id)&&!body.includes('<em>')&&!raw.includes('{{'));
+  assert.equal(meta.title,doc.title);
+  assert.equal(meta.description,doc.blocks.at(-1).text);
+  assert.match(body,/<blockquote[^>]*>一句 &#38; 一句<\/blockquote>/);
+  assert.match(body,/<td>乙<\/td>/);
+  assert.match(body,/&#60;em&#62;正文.*<br>下一行/);
+  assert.deepEqual(catalog(f.dir),[]);
+});
+
+test('图文、原图和缩略图同一批提交，按内容去重并保持相对地址',async t=>{
+  const f=fixture(t),call=await f.start();
+  const doc=reading({blocks:[image,{type:'p',text:'正文'},image]});
+  const response=await call('publish',publish(doc));
+  assert.equal(response.status,200);
+  assert.deepEqual(response.body,{sha,path:'tashan/first/'});
+  assert.equal(f.commits.length,1);
+  const [{base,files,remove}]=f.commits;
+  assert.equal(base,head);
+  assert.deepEqual(remove,[]);
+  assert.equal(Object.keys(files).length,3);
+  const raw=files['_tashan/first.html'].toString();
+  assert.equal(model.header(raw).meta.author,doc.author);
+  assert.equal(raw.match(/class="study-image"/g).length,2);
+  assert.ok(raw.includes('图一 &#60;原图&#62;'));
+  for(const [value,ext,attribute] of [[image.raw,'png','href'],[image.thumb,'gif','src']]){
+    const bytes=Buffer.from(value.split(',')[1],'base64');
+    const name=createHash('sha256').update(bytes).digest('hex').slice(0,32);
+    const key='assets/uploads/tashan/first/'+name+'.'+ext;
+    assert.deepEqual(files[key],bytes);
+    assert.ok(raw.includes(attribute+'="../../'+key+'"'));
+  }
+  const bad=reading({blocks:[image,{...image,thumb:image.raw.replace('image/png','image/gif')}]});
+  assert.equal((await call('publish',publish(bad))).status,400);
+  assert.equal(f.commits.length,1);
+});
+
+test('修订旧 Markdown 只替换对应源文件，保留目录链接与系列信息',async t=>{
+  const f=fixture(t),call=await f.start();
+  const key='_essays/first.md';
+  f.write(key,md('先前篇名').replace('mood: river','series: "湖畔"\r\npart: 2\r\nmood: river'));
+  const {body:old}=await call('read',{key});
+  assert.ok(old.sourceText.includes('旧稿。'));
+  const changed=article({title:'修订稿',series:old.series,part:old.part,revision:old.revision});
+  const response=await call('publish',publish(changed));
+  assert.equal(response.status,200);
+  assert.equal(response.body.path,'read/first/');
+  assert.equal(f.commits.length,1);
+  const [{files,remove}]=f.commits;
+  assert.deepEqual(remove,[key]);
+  assert.deepEqual(Object.keys(files),['_essays/first.html']);
+  const {meta}=model.header(files['_essays/first.html'].toString());
+  assert.equal(meta.title,'修订稿');assert.equal(meta.series,'湖畔');assert.equal(meta.part,'2');
+});
+
+test('撤回前保存本地副本，撤回只移除当前文章和自己的旧图，不动其他文章及无关文件',async t=>{
+  const f=fixture(t),call=await f.start();
+  const doc=article({blocks:[image]});
+  const initial=plan(f.dir,doc,'publish');
+  for(const [name,data] of Object.entries(initial.files))f.write(name,data);
+  const key='_essays/first.html',other='assets/uploads/essays/other/art.png';
+  f.write(other,'other');
+  f.write('assets/uploads/essays/first/unrelated.png','unrelated');
+  f.write(key,initial.files[key].toString()+'<img src="../../'+other+'">');
+  const [entry]=catalog(f.dir);
+  doc.revision=entry.revision;
+  const saved={...doc,withdrawn:true,revision:''};
+  assert.equal((await call('draft-save',{doc:saved})).status,200);
+  assert.equal((await call('publish',publish(doc,'withdraw'))).status,200);
+  assert.equal(f.commits.length,1);
+  assert.deepEqual(f.commits[0].files,{});
+  assert.deepEqual(f.commits[0].remove.sort(),Object.keys(initial.files).sort());
+  assert.deepEqual((await call('draft-read',{id:doc.id})).body,saved);
+  assert.match(f.commits[0].message,/撤回/);
+});
+
+test('拒绝同名新稿、过期版本、错误账号与不存在的撤回对象，不向仓库提交',async t=>{
+  const f=fixture(t),call=await f.start();
+  f.write('_essays/first.md',md('第一篇'));
+  const [entry]=catalog(f.dir);
+  const old=article({revision:entry.revision});
+  f.write(entry.key,md('最新修订'));
+  for(const payload of [
+    publish(article()),publish(article({slug:'other',title:'最新修订'})),publish(old),
+    publish(old,'withdraw'),publish(article({slug:'other'}),'withdraw'),
+    {...publish(article({slug:'new'})),base:sha}
+  ]) assert.equal((await call('publish',payload)).status,400);
+  f.state.login='wrong';
+  assert.equal((await call('publish',publish(article({slug:'new'})))).status,400);
+  assert.equal(f.commits.length,0);
+});
+
+test('修订中不能与同栏另一篇重名，另一个栏目同名不受影响',t=>{
+  const f=fixture(t);
+  f.write('_essays/first.md',md('第一篇'));
+  f.write('_essays/second.md',md('第二篇'));
+  const old=catalog(f.dir).find(item=>item.slug==='first');
+  assert.throws(()=>plan(f.dir,article({title:'第二篇',revision:old.revision}),'publish'),/同名/);
+  assert.doesNotThrow(()=>plan(f.dir,reading({title:'第二篇'}),'publish'));
+});
+
+test('他山原文链接只发元数据，不把隐藏正文、图表、缩略图写入摘要或发布包',t=>{
+  const f=fixture(t);
+  const doc=reading({
+    kind:'link',original_url:'https://example.org/work',note:'只推荐原文',description:'不公开的文字摘句',
+    blocks:[{type:'p',text:'不公开的文字'},image]
+  });
+  const {files}=plan(f.dir,doc,'publish');
+  assert.deepEqual(Object.keys(files),['_tashan/first.html']);
+  const raw=files['_tashan/first.html'].toString();
+  const {meta,body}=model.header(raw);
+  assert.equal(meta.kind,'link');assert.equal(meta.original_url,doc.original_url);
+  assert.equal(meta.note,doc.note);assert.equal(body,'');
+  assert.ok(!raw.includes('不公开的文字')&&!raw.includes('data:image'));
+  assert.throws(()=>plan(f.dir,{...doc,original_url:''},'publish'));
+});
+
+test('同时提交时后一个请求会被拒绝，失败后可重试',async t=>{
+  const f=fixture(t);
+  let enter,finish;
+  const entered=new Promise(resolve=>{enter=resolve;}),release=new Promise(resolve=>{finish=resolve;});
+  const normal=f.repo.publish;
+  f.repo.publish=async()=>{enter();await release;throw Error('模拟发布失败');};
+  const call=await f.start(),payload=publish(article());
+  const first=call('publish',payload);
+  await Promise.race([entered,first.then(()=>assert.fail('未能进入发布流程'))]);
+  try {assert.equal((await call('publish',payload)).status,400);}
+  finally {finish();}
+  assert.equal((await first).status,400);
+  f.repo.publish=normal;
+  assert.equal((await call('publish',payload)).status,200);
+  assert.equal(f.commits.length,1);
+});

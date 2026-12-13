@@ -1,0 +1,119 @@
+/* Artwork, quotation and tabular matter in newly imported essays. */
+.entry .prose:has(.study-image,.study-table,.study-quote) h3{
+  font-size:1.12em;line-height:1.7;font-weight:600;text-wrap:pretty
+}
+.prose :is(.study-image,.study-quote,.study-table){scroll-margin-top:86px}
+.prose .study-image{margin:2.05em auto;break-inside:avoid;text-align:center}
+.prose .study-image[data-size=small]{width:min(79%,22rem)}
+.prose .study-image[data-size=wide]{
+  width:min(118%,94vw);margin-inline:calc(50% - min(59%,47vw))
+}
+.prose .study-image>a{
+  position:relative;display:inline-block;max-width:100%;vertical-align:middle;
+  line-height:1.45;text-decoration:none;cursor:zoom-in
+}
+.prose .study-image img{display:block;height:auto;max-width:100%;margin:auto}
+.prose .study-image figcaption{
+  max-width:42rem;margin:.85em auto 0;font:400 .9rem/1.85 var(--song);
+  letter-spacing:.045em;color:var(--muted);text-wrap:pretty;white-space:pre-line
+}
+.prose .study-image>a::after{
+  content:"";pointer-events:none;position:absolute;inset:.6rem .6rem auto auto;
+  width:1.85rem;height:1.85rem;border-radius:50%;opacity:0;
+  background:#192321ab center/1.1rem no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23fff' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6'/%3E%3C/svg%3E")
+}
+.prose .study-image>a:is(:hover,:focus-visible)::after{opacity:1}
+[data-theme=night] .prose .study-image img{filter:brightness(.85)}
+.prose blockquote.study-quote{
+  margin:1.75em 0;padding:.14em 0 .14em 1.18em;border-left:2px solid var(--accent);
+  white-space:pre-line;font-family:var(--brush-text);font-size:1.025em;line-height:1.93;
+  color:var(--ink);overflow-wrap:anywhere
+}
+.entry[data-face=sans] .study-quote{font-family:inherit}
+.prose .study-table{
+  max-width:100%;margin:1.8em 0;padding-bottom:.3em;overflow:auto;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:var(--muted) transparent
+}
+.prose .study-table:focus-visible,.study-lightbox .study-stage:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+.study-table table{border-collapse:collapse;width:100%;font-size:.91em;line-height:1.75;letter-spacing:.02em}
+.study-table :is(td,th){
+  padding:.65em .94em;text-align:start;vertical-align:top;min-width:6.5em;
+  border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums;white-space:pre-line;overflow-wrap:anywhere
+}
+.study-table tr:first-child>*{border-top:1px solid var(--rule);background:var(--faint);font-weight:600}
+.study-table :is(td,th)+*{border-left:1px solid var(--rule)}
+.prose.focused .study-away:not(:hover,:focus-within){opacity:.64}
+
+/* The viewer is created only for an article with linked images. */
+dialog.study-lightbox{
+  width:min(95vw,1140px);max-width:none;height:min(94vh,990px);height:min(94dvh,990px);
+  max-height:none;padding:0 clamp(14px,2.8vw,38px);overflow:hidden;overscroll-behavior:contain;
+  background:var(--paper);color:var(--ink);border:1px solid var(--rule);
+  box-shadow:0 16px 76px #111c1830;letter-spacing:.045em
+}
+dialog.study-lightbox[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+.study-lightbox::backdrop{background:#0a1313c7}
+.study-lightbox :is(.study-head,.study-controls){display:flex;align-items:center;gap:clamp(.2rem,1.4vw,1.6rem)}
+.study-lightbox .study-head{padding:.46rem 0;border-bottom:1px solid var(--rule)}
+.study-lightbox .study-count{margin-right:auto;color:var(--accent);font:1.05rem/1.3 Georgia,var(--song);font-variant-numeric:lining-nums tabular-nums}
+.study-lightbox :is(button,a){
+  display:inline-flex;justify-content:center;align-items:center;gap:.4em;
+  min-height:44px;min-width:44px;color:var(--muted);font-size:.96rem;white-space:nowrap
+}
+.study-lightbox button[aria-disabled=true]{opacity:.38;cursor:default}
+.study-lightbox :is(button,a):not([aria-disabled=true]):is(:hover,:focus-visible){color:var(--accent)}
+.study-lightbox svg{width:1.45em;height:1.45em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.45}
+.study-lightbox .study-stage{
+  display:flex;overflow:auto;min-width:0;overscroll-behavior:contain;
+  margin:clamp(10px,2vh,22px) 0;touch-action:pan-y pinch-zoom;scrollbar-width:thin
+}
+.study-stage img{margin:auto;flex:none;height:auto;max-width:none;user-select:none;cursor:zoom-in}
+.study-stage.is-zoomed{touch-action:auto}
+.study-stage.is-zoomed img{cursor:zoom-out}
+.study-stage.is-moving img{cursor:grabbing}
+.study-lightbox .study-caption{
+  max-height:16vh;max-height:16dvh;overflow:auto;color:var(--muted);font:.95rem/1.8 var(--song);
+  padding:0 .25rem;text-align:center;text-wrap:pretty;overflow-wrap:anywhere;white-space:pre-line
+}
+.study-lightbox .study-controls{
+  justify-content:space-between;border-top:1px solid var(--rule);margin-top:.85rem;padding:.48rem 0
+}
+.study-lightbox .study-caption:empty+.study-controls{margin-top:0}
+.study-lightbox .study-zoom,.study-lightbox .study-locate{color:var(--accent)}
+.study-lightbox .study-zoom{margin-left:auto}
+.study-lightbox .study-locate{margin-right:auto}
+@media(max-width:600px){
+  .prose .study-image{margin-block:1.7em}
+  .prose .study-image figcaption{font-size:.84rem;padding:0 .55rem}
+  .study-table :is(td,th){min-width:5.8em;padding:.6em}
+  dialog.study-lightbox{width:100%;height:100vh;height:100dvh;border:0;padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+  .study-lightbox .study-controls{justify-content:space-around}
+  .study-lightbox :is(button,a){font-size:.86rem}
+  .study-lightbox .study-zoom,.study-lightbox .study-locate{margin:0}
+  .study-lightbox .study-caption{font-size:.9rem}
+}
+@media(max-width:425px){.study-lightbox .study-controls svg{display:none}}
+@media(max-height:480px){
+  .study-lightbox .study-head,.study-lightbox .study-controls{padding:0}
+  .study-lightbox .study-stage,.study-lightbox .study-controls{margin-block:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=on] .prose :is(.study-image,.study-quote,.study-table,.study-image>a::after){transition:opacity .28s ease}
+  [data-motion=on] .study-lightbox[open]::backdrop{animation:study-fade .25s ease}
+}
+@media(prefers-reduced-motion:reduce){[data-motion] dialog.study-lightbox[open]{animation:none}}
+@keyframes study-fade{from{opacity:0}}
+@media print{
+  dialog.study-lightbox[open],.study-image>a::after{display:none}
+  .prose .study-image[data-size]{margin-inline:auto;width:100%}
+  [data-theme] .prose .study-image img{filter:none}
+  .prose .study-table{overflow:visible;font-size:.8em}
+  .prose .study-table :is(td,th){min-width:0;padding:.28em}
+  .prose.focused .study-away:not(:hover,:focus-within){opacity:1}
+}
+/* Respect the width selected in the editor, including small source images. */
+.entry .prose .study-image[data-size=wide] > a,
+.entry .prose .study-image[data-size=wide] img,
+.entry .prose .plate[data-size=wide] .chart-art img{width:100%}
+.entry .prose .plate[data-size=small] .chart-art{width:min(79%,22rem)}
+.entry .prose .plate[data-size=wide] .chart-art{width:min(118%,94vw);margin-inline:calc(50% - min(59%,47vw))}

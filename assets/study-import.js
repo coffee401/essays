@@ -1,0 +1,138 @@
+// Import stays on this device. Only raster images are accepted, never embedded markup.
+window.StudyImport=(()=>{
+  const {check,lines,header,fields,moods,chartPath}=Study;
+  const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
+  const today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
+  function empty(section){
+    return {id:id(),slug:today()+'-'+id().slice(0,10),section,date:today(),kind:'full',mood:section==='essays'?'sun':'river',blocks:[{type:'p',text:''}]};
+  }
+  const readData=file=>new Promise((resolve,reject)=>{
+    const r=new FileReader();
+    r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('图片读取失败。'));r.readAsDataURL(file);
+  });
+  async function image(file,b={}){
+    if(!file||file.size>24*1024*1024)throw Error('请将单张图片控制在 24 MB 以内。');
+    if(!/^image\/(png|jpeg|webp|avif|gif)$/.test(file.type))throw Error('请使用 PNG、JPG、GIF、WebP 或 AVIF 图片。');
+    const raw=await readData(file);
+    const img=new Image();img.src=raw;
+    try{await img.decode();}catch{throw Error('浏览器无法显示这张图片，请另存为 PNG 或 JPG。');}
+    const width=img.naturalWidth,height=img.naturalHeight;
+    if(width*height>65000000||!width||!height)throw Error('插图尺寸过大，请缩小后再试。');
+    const scale=Math.min(1,1600/width,2200/height);
+    let thumb='';
+    if((scale<1||file.size>260000)&&file.type!=='image/gif'){
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      const reduced=canvas.toDataURL('image/webp',.9);
+      if(reduced.startsWith('data:image/webp;')&&reduced.length<raw.length*.93)thumb=reduced;
+    }
+    return {type:'image',width,height,alt:b.alt||'',caption:b.caption||'',size:b.size||(height>width*1.28||width<400?'small':width>1600&&width/height>1.75?'wide':'normal'),raw,thumb};
+  }
+  async function fromFile(file,section){
+    if(!file||file.size>95*1024*1024)throw Error('请分篇导入，单篇图文备份请小于 95 MB。');
+    const ext=file.name.split('.').pop().toLowerCase();
+    if(ext==='shufang'){
+      let draft;
+      try{draft=JSON.parse(await file.text());}catch{throw Error('备份文件无法读取。');}
+      check(draft);
+      return {...draft,id:id(),warnings:['已载入图文备份。请检查原稿及目标栏目。']};
+    }
+    let obj;
+    if(ext==='docx'){
+      obj=await StudyWord.parse(file);
+      if(obj.author||obj.source)section='tashan';
+    }else if(['markdown','md','txt'].includes(ext)){
+      let t;
+      try{t=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}catch{throw Error('请将文本另存为 UTF-8。');}
+      let {meta,body}=header(t);
+      if(meta.kind||meta.author||meta.source)section='tashan';
+      if(!meta.title&&/^#\s/.test(body)){
+        meta.title=body.split('\n')[0].slice(2).trim();body=body.slice(body.indexOf('\n')<0?body.length:body.indexOf('\n')+1);
+      }
+      if(ext==='txt')body=body.replace(/\n/g,'\n\n');
+      obj={...meta,blocks:lines(body),warnings:[]};
+      if(/!\[.*?\]\(/.test(body))obj.warnings.push('Markdown 的外链图片保留为文字。请用「＋ 图片」插入本机原图。');
+    }else throw Error('请导入 .docx、.txt、.md 或 .shufang 文件。');
+    const d=empty(section);
+    for(const k of fields)if(obj[k]&&typeof obj[k]==='string')d[k]=obj[k];
+    if(section==='tashan'&&ext==='docx')d.date=today();
+    d.title=d.title||file.name.replace(/\.[^.]+$/,'');
+    if(!Object.hasOwn(moods,d.mood))d.mood='sun';
+    d.blocks=[];
+    let bytes=0;
+    for(const b of obj.blocks){
+      if(b.type!=='image'){d.blocks.push(b);continue;}
+      const item=await image(b.file,b);
+      bytes+=item.raw.length+item.thumb.length;
+      if(bytes>92*1024*1024)throw Error('配图总量过大，请压缩大图或分篇导入。');
+      d.blocks.push(item);
+    }
+    d.warnings=obj.warnings||[];
+    if(!d.blocks.length)d.blocks=empty(section).blocks;
+    check(d);
+    return d;
+  }
+  // Reopen the site's original Markdown, the hand-typeset report or the generated HTML format.
+  async function published(entry){
+    const {sourceText,section,revision,slug,key}=entry;
+    const {meta,body}=header(sourceText);
+    const d={...empty(section),...meta,slug,revision,blocks:[]};
+    if(key.endsWith('.md'))d.blocks=lines(body);
+    else{
+      const dom=new DOMParser().parseFromString(body,'text/html');
+      dom.querySelectorAll('br').forEach(br=>br.replaceWith('\n'));
+      dom.querySelectorAll('.mistakes').forEach(ol=>{
+        const items=Array.from(ol.querySelectorAll('li p'));
+        items.forEach(el=>el.className='mistake');ol.replaceWith(...items);
+      });
+      dom.querySelectorAll('.bibliography').forEach(div=>div.replaceWith(...div.children));
+      for(const n of dom.body.children){
+        const text=n.textContent;
+        if(n.matches('p,h2,h3,blockquote')){
+          const b={type:n.matches('blockquote')?'quote':n.localName,text};
+          if(n.querySelector('span.math'))b.math=Array.from(n.querySelectorAll('span.math'),m=>m.textContent);
+          if(n.className)b.style=n.className;
+          if(n.querySelector('sup.ref'))b.cite=true;
+          if(/^ref-\d+$/.test(n.id))b.ref=n.id.slice(4);
+          d.blocks.push(b);
+        }else if(n.matches('figure')){
+          const img=n.querySelector('img');
+          const b={width:img.width,height:img.height,caption:n.querySelector('figcaption')?.textContent||'',size:n.dataset.size||'normal',alt:img.alt};
+          if(n.dataset.chart){
+            d.blocks.push({...b,type:'chart',heading:n.querySelector('strong').textContent,no:+n.dataset.chart});
+          }else{
+            const asset=async p=>{
+              const prefix='../../assets/uploads/'+section+'/'+slug+'/';
+              if(!p.startsWith(prefix)||!/^[a-z0-9-]+\.(?:jpg|png|webp|gif|avif)$/.test(p.slice(prefix.length)))throw Error('图像路径不属于这篇文章。');
+              const r=await fetch('../'+p.slice(6));
+              if(!r.ok)throw Error('有图片未能读取，请重新打开文章。');
+              return readData(await r.blob());
+            };
+            const original=n.querySelector('a').getAttribute('href'),src=img.getAttribute('src');
+            d.blocks.push({...b,type:'image',raw:await asset(original),thumb:src===original?'':await asset(src)});
+          }
+        }else if(n.matches('.study-table')){
+          d.blocks.push({type:'table',rows:Array.from(n.querySelectorAll('tr'),tr=>Array.from(tr.cells,c=>c.textContent))});
+        }else throw Error('这篇文章有特殊排版，已保留原文。');
+      }
+    }
+    if(!d.blocks.length)d.blocks=empty(section).blocks;
+    check(d);return d;
+  }
+  function download(name,content,type='application/json'){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  }
+  function markdown(d){
+    const body=Study.isLink(d)?'':d.blocks.map(b=>{
+      if(b.type==='image'||b.type==='chart')return '［插图］'+(b.caption||b.alt);
+      if(b.type==='table')return b.rows.map(r=>r.join(' ｜ ')).join('  \n');
+      return ({h2:'## ',h3:'### ',quote:'> '}[b.type]||'')+b.text.replace(/[&<>{}\[\]*_~\x60\\$!|^]/g,c=>'&#'+c.charCodeAt(0)+';').replace(/\n/g,'  \n');
+    }).join('\n\n');
+    download(d.slug+'.md',Study.front(d)+'\n'+body+'\n','text/markdown;charset=utf-8');
+  }
+  return {empty,id,image,fromFile,published,download,markdown};
+})();

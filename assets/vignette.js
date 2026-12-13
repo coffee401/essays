@@ -150,6 +150,7 @@
     });
     button.addEventListener('click', play);
   }
+  window.bookVignette = mount;
   const init = () => document.querySelectorAll('button.vignette').forEach(mount);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once: true});
   else init();

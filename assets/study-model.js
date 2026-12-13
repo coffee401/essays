@@ -1,0 +1,144 @@
+// Shared by the browser preview and by the local publisher. Never accept raw HTML from a draft.
+(function (root) {
+  'use strict';
+  const fields=['title','date','mood','description','series','part','author','translator','subtitle','source','note','original_url','kind'];
+  const moods={sun:'晴天长椅',river:'江面小船',flower:'花枝',night:'星夜',wind:'风里的树叶',lake:'湖边木屋',track:'操场跑道',sound:'耳机与声波',compass:'指南针',lens:'显微镜'};
+  const safeSlug=s=>typeof s==='string' && /^[a-z0-9][a-z0-9-]{0,89}$/.test(s);
+  const esc=s=>String(s??'').replace(/[&<>"'{}]/g,c=>'&#'+c.charCodeAt(0)+';');
+  const plain=s=>esc(s).replace(/\r?\n/g,'<br>');
+  const link=s=>{
+    try {
+      const url=new URL(s);
+      return /^https?:\/\/[^/\s]/i.test(s) && !/[\s\\]/.test(s) && !url.username && !url.password;
+    }catch{return false;}
+  };
+  const isOther=d=>d.section==='tashan';
+  const isLink=d=>isOther(d)&&d.kind==='link';
+  const path=d=>(isOther(d)?'tashan/':'read/')+d.slug+'/';
+  function header(raw){
+    let body=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
+    const match=body.match(/^---\n([\s\S]*?)\n---(?:\n|$)/),meta={};
+    if(match){
+      for(const line of match[1].split('\n')){
+        const p=line.match(/^(\w+):\s*(.*)$/);
+        if(!p||!fields.includes(p[1]))continue;
+        let v=p[2].trim();
+        if(v.startsWith('"')){try{v=JSON.parse(v);}catch{}}
+        else v=v.replace(/^'(.*)'$/,'$1');
+        meta[p[1]]=String(v);
+      }
+      body=body.slice(match[0].length).trim();
+    }
+    return {meta,body};
+  }
+  function lines(raw){
+    return raw.split(/\n\s*\n/).flatMap(para=>para.split(/\n(?=#{1,3}\s)/)).filter(s=>s.trim()).map(s=>{
+      const match=s.trim().match(/^(#{1,3}|>)\s+([\s\S]*)/);
+      const text=(match?match[2]:s.trim()).replace(/ +\n/g,'\n').replace(/&#(\d{1,3});/g,(m,n)=>+n>=32&&+n<127?String.fromCharCode(+n):m);
+      return {type:match?({'#':'h2','##':'h2','###':'h3','>':'quote'})[match[1]]:'p',text};
+    });
+  }
+  const types=['image','chart','table','h2','h3','p','quote'];
+  const ensure=(ok,msg)=>{if(!ok)throw Error(msg);};
+  function check(d,final=false){
+    ensure(d&&['essays','tashan'].includes(d.section)&&safeSlug(d.slug)&&safeSlug(d.id),'无法辨认稿件或栏目。');
+    ensure(Array.isArray(d.blocks)&&d.blocks.length<6000,'请检查正文格式或分篇导入。');
+    for(const key of fields)ensure(d[key]==null||typeof d[key]==='string','请检查稿件信息。');
+    ensure(!d.kind||['link','full','excerpt'].includes(d.kind),'请选择收录方式。');
+    for(const b of d.blocks){
+      ensure(b&&types.includes(b.type),'发现不支持的内容，请检查备份。');
+      if(b.type==='image'||b.type==='chart'){
+        ensure(['small','normal','wide'].includes(b.size)&&[b.width,b.height].every(n=>Number.isInteger(n)&&n>=1&&n<=50000),'请核对插图尺寸。');
+        if(b.type==='chart')ensure(d.slug==='game-theory'&&isOther(d)&&Number.isInteger(b.no)&&b.no>=1&&b.no<=9,'图解编号有误。');
+        else {
+          for(const data of [b.raw,b.thumb].filter(Boolean))ensure(typeof data==='string'&&/^data:image\/(png|webp|jpeg|gif|avif);base64,[a-zA-Z0-9+/]+=*$/.test(data),'不支持此图片格式，请改用 PNG 或 JPG。');
+          ensure(b.raw,'图片不完整，请重新导入。');
+        }
+      }else if(b.type==='table'){
+        ensure(Array.isArray(b.rows)&&b.rows.length&&b.rows.every(r=>Array.isArray(r)&&r.every(v=>typeof v==='string')),'请检查表格。');
+      }else ensure(typeof b.text==='string','请检查段落。');
+    }
+    if(!final)return;
+    ensure(d.title?.trim(),'请填写文章标题。');
+    ensure(/^\d{4}-\d\d-\d\d$/.test(d.date)&&!isNaN(Date.parse(d.date))&&new Date(d.date).toISOString().startsWith(d.date),'请检查日期。');
+    ensure(d.date<=new Date(Date.now()+28800000).toISOString().slice(0,10),'请选择今天或更早的日期，未来的文章请先存为草稿。');
+    ensure(d.title.length<=180&&Object.hasOwn(moods,d.mood),'请检查篇名长度和篇首插画。');
+    if(isOther(d)){
+      ensure(d.author?.trim()&&d.source?.trim(),'请填写原作者及来源。');
+      if(d.original_url||isLink(d))ensure(link(d.original_url),'请填写有效的 http 或 https 原文链接。');
+    }
+    ensure(isLink(d)||d.blocks.some(b=>b.text?.trim()||['image','table','chart'].includes(b.type)),'请填写正文。');
+  }
+  function textBlock(b){
+    let s=plain(b.text);
+    if(Array.isArray(b.math)){
+      let pos=0;
+      for(const term of b.math){
+        const start=b.text.indexOf(term,pos);
+        if(!term||start<0||typeof term!=='string')continue;
+        const end=start+term.length;
+        s=(pos?s:plain(b.text.slice(0,start)))+(pos?plain(b.text.slice(pos,start)):'')+'<span class="math">'+plain(term)+'</span>';
+        pos=end;
+      }
+      if(pos)s+=plain(b.text.slice(pos));
+    }
+    const tag=b.type==='quote'?'blockquote':b.type;
+    let attrs=b.type==='quote'?' class="study-quote"':'';
+    if(['maxim','term','ts-translation'].includes(b.style)&&tag==='p'){
+      attrs=' class="'+b.style+'"';
+      if(b.style==='term')s=s.replace(/^([^：]+：)/,'<strong>$1</strong>');
+    }
+    if(b.ref && /^\d{1,3}$/.test(String(b.ref))&&tag==='p'){
+      attrs=' id="ref-'+Number(b.ref)+'"';
+      const ref=b.text.match(/^(.*?)(https?:\/\/\S+)$/);
+      if(ref&&link(ref[2]))s='<a href="'+esc(ref[2])+'" target="_blank" rel="noopener noreferrer">'+esc(ref[1].trimEnd())+'<span>'+esc(ref[2])+'</span></a>';
+    }else if(b.cite)s=s.replace(/\[(\d+(?:,\d+)*)\]/g,(_,list)=>'<sup class="ref">['+list.split(',').map(n=>'<a href="#ref-'+n+'" aria-label="参考文献 '+n+'">'+n+'</a>').join(',')+']</sup>');
+    return '<'+tag+attrs+'>'+s+'</'+tag+'>';
+  }
+  function render(b,resolve){
+    if(b.type==='table')return '<div class="study-table" tabindex="0"><table><tbody>'+b.rows.map(row=>'<tr>'+row.map(c=>'<td>'+plain(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    if(!['image','chart'].includes(b.type))return textBlock(b);
+    const [href,src]=resolve(b);
+    const art='<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="'+esc(b.alt||b.caption||'')+'" width="'+b.width+'" height="'+b.height+'">';
+    const note='<figcaption>'+plain(b.caption)+'</figcaption>';
+    if(b.type==='chart'){
+      const n=String(b.no).padStart(2,'0');
+      return '<figure class="plate" id="fig-'+b.no+'" data-chart="'+b.no+'" data-size="'+b.size+'"><div class="chart-heading"><span class="fig-no">图 '+n+'</span><strong>'+esc(b.heading)+'</strong></div><a class="chart-art" href="'+esc(href)+'" aria-label="放大图 '+b.no+'，'+esc(b.heading)+'">'+art+'</a>'+note+'</figure>';
+    }
+    return '<figure class="study-image" data-size="'+b.size+'"><a href="'+esc(href)+'">'+art+'</a>'+(b.caption?note:'')+'</figure>';
+  }
+  function body(d,resolve){
+    if(isLink(d))return '';
+    let bib=false,mistake=false,out=[];
+    for(const b of d.blocks){
+      if(b.text!==undefined&&!b.text.trim())continue;
+      const list=b.style==='mistake'&&!b.ref;
+      if(mistake&&!list)out.push('</ol>');
+      if(bib!==!!b.ref){bib=!bib;out.push(bib?'<div class="bibliography">':'</div>');}
+      if(list&&!mistake)out.push('<ol class="mistakes">');
+      mistake=list;
+      out.push(list?'<li>'+render(b,resolve)+'</li>':render(b,resolve));
+    }
+    if(mistake)out.push('</ol>');
+    if(bib)out.push('</div>');
+    return out.join('\n');
+  }
+  const chartPath=b=>'assets/tashan/game-theory/fig-'+String(b.no).padStart(2,'0')+'.png';
+  const summary=d=>(!isOther(d)&&d.description?.trim())||(isOther(d)&&d.subtitle?.trim())||(isOther(d)&&d.note?.trim().slice(0,68))||(!isLink(d)&&d.blocks.find(b=>b.type==='p'&&b.text.trim())?.text.trim().slice(0,68))||(isOther(d)&&d.source)||'';
+  function front(d){
+    const meta={title:d.title.trim(),date:d.date,mood:d.mood,description:summary(d)};
+    if(isOther(d)){
+      meta.kind=d.kind||'full';
+      for(const k of ['author','source','subtitle','translator','original_url','note'])if(d[k]?.trim())meta[k]=d[k].trim();
+      if(!isLink(d)&&d.blocks.some(b=>b.type==='chart'))meta.chart_set='game-theory';
+    }else {
+      meta.sample=false;
+      if(d.series){meta.series=d.series;meta.part=Number(d.part)||1;}
+    }
+    const yaml=v=>JSON.stringify(v).replace(/[\u007b\u0085\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+    return '---\n'+Object.entries(meta).map(([k,v])=>k+': '+(k==='date'?v:yaml(v))).join('\n')+'\nrender_with_liquid: false\n---\n';
+  }
+  const api={fields,moods,safeSlug,esc,plain,link,isOther,isLink,path,header,lines,check,body,render,chartPath,front,summary};
+  if(typeof module!=='undefined')module.exports=api;
+  else root.Study=api;
+})(globalThis);

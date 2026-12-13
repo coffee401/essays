@@ -5,6 +5,9 @@ permalink: /about/
 description: 关于 Coffee401，和我为什么写随笔。
 ---
 <link rel="stylesheet" href="{{ '/assets/about.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+{% assign track_piece = site.essays | where: "url", "/read/sunny-seat/" | first %}
+{% assign friends_piece = site.essays | where: "url", "/read/before-forgetting/" | first %}
+{% assign cat_piece = site.essays | where: "url", "/read/march/" | first %}
 <article class="preface" aria-labelledby="writer-name">
   <div class="spread">
     <header class="writer">
@@ -31,28 +34,30 @@ description: 关于 Coffee401，和我为什么写随笔。
           <path class="glow far" stroke-width="2" d="M594 562h110m46 8h62m-80 20h30m-138-6h97m20 15h108m-106 11h66m-148 2h22m-156 15h112m92-7h65m-180 28h111m33 3h19m-163 5h72m76-12h48m-61 30h51"/>
         </g>
       </svg>
-      <a class="spot track" href="{{ '/read/sunny-seat/' | relative_url }}" aria-label="从跑道读《晴天请这边坐》"><span>晴天请这边坐</span></a>
-      <a class="spot friends" href="{{ '/read/before-forgetting/' | relative_url }}" aria-label="从同行的朋友读《在遗忘之前，回答今天》"><span>在遗忘之前，回答今天</span></a>
-      <a class="spot cat" href="{{ '/read/march/' | relative_url }}" aria-label="从小黑读《三月花事》"><span>三月花事</span></a>
+      {% if track_piece %}<a class="spot track" href="{{ track_piece.url | relative_url }}" aria-label="从跑道读《晴天请这边坐》"><span>晴天请这边坐</span></a>{% endif %}
+      {% if friends_piece %}<a class="spot friends" href="{{ friends_piece.url | relative_url }}" aria-label="从同行的朋友读《在遗忘之前，回答今天》"><span>在遗忘之前，回答今天</span></a>{% endif %}
+      {% if cat_piece %}<a class="spot cat" href="{{ cat_piece.url | relative_url }}" aria-label="从小黑读《三月花事》"><span>三月花事</span></a>{% endif %}
     </figure>
     <section class="poetics" aria-labelledby="why">
       <h2 id="why">我为什么写</h2>
       <p>我写随笔，多少是怕忘。</p>
       <figure class="line">
         <blockquote>“偶尔我等他，时常他等我。”</blockquote>
-        <figcaption>——<a href="{{ '/read/before-forgetting/' | relative_url }}">《在遗忘之前，回答今天》</a></figcaption>
+        <figcaption>——{% if friends_piece %}<a href="{{ friends_piece.url | relative_url }}">{% endif %}《在遗忘之前，回答今天》{% if friends_piece %}</a>{% endif %}</figcaption>
       </figure>
       <p>我喜欢文字里的克制。<br class="breath">朋友之间的情分，写到这里，我觉得就够了。</p>
       <p>至于那些没想明白的事，我也照写。<br class="breath">过些年翻回来，看看自己还在不在问同一个问题。</p>
     </section>
   </div>
+  {% if track_piece or friends_piece or cat_piece %}
   <nav class="in-print" aria-labelledby="read-on">
     <div class="index-top">
       <h2 id="read-on">从画里读起</h2>
       <a href="{{ '/' | relative_url }}#contents">全部随笔<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h25m-7-6 7 6-7 6"/></svg></a>
     </div>
-    <div class="stubs">
-      <a href="{{ '/read/sunny-seat/' | relative_url }}">
+    <div class="stubs"{% unless track_piece and friends_piece and cat_piece %} style="grid-template-columns:repeat(2,1fr)"{% endunless %}>
+      {% if track_piece %}
+      <a href="{{ track_piece.url | relative_url }}">
         <svg viewBox="0 0 92 70" aria-hidden="true">
           <circle fill="#d87b46" stroke="none" cx="61" cy="20" r="12"/>
           <path fill="#b4bf9e" stroke="none" d="M2 48Q5 32 17 37T37 43L40 50M66 49Q81 31 90 50"/>
@@ -62,7 +67,9 @@ description: 关于 Coffee401，和我为什么写随笔。
         </svg>
         <span><small>操场中央</small>晴天请这边坐</span>
       </a>
-      <a href="{{ '/read/before-forgetting/' | relative_url }}">
+      {% endif %}
+      {% if friends_piece %}
+      <a href="{{ friends_piece.url | relative_url }}">
         <svg viewBox="0 0 92 70" aria-hidden="true">
           <path fill="#e2ab80" d="M40 28Q42 49 59 50t20-22Z"/>
           <path fill="#fbedd0" d="M40 28c2-8 39-8 39 0s-37 8-39 0Z"/>
@@ -73,7 +80,9 @@ description: 关于 Coffee401，和我为什么写随笔。
         </svg>
         <span><small>等我吃饭的朋友</small>在遗忘之前，回答今天</span>
       </a>
-      <a href="{{ '/read/march/' | relative_url }}">
+      {% endif %}
+      {% if cat_piece %}
+      <a href="{{ cat_piece.url | relative_url }}">
         <svg viewBox="0 0 92 70" aria-hidden="true">
           <path fill="#343532" stroke="none" d="M49 16 52 6 58 14Q62 13 65 14L73 8 71 20Q74 29 66 33C72 39 77 53 71 57Q62 61 44 58Q42 44 54 33Q44 29 49 16Z"/>
           <path fill="#f4e2c6" stroke="none" d="m50 30 8 4-4 6Z"/>
@@ -84,6 +93,8 @@ description: 关于 Coffee401，和我为什么写随笔。
         </svg>
         <span><small>校园里的小黑</small>三月花事</span>
       </a>
+      {% endif %}
     </div>
   </nav>
+  {% endif %}
 </article>

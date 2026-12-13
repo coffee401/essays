@@ -1,93 +1,94 @@
----
-layout: default
-title: 整理文章
-robots: noindex
-permalink: /desk/
----
-<link rel="stylesheet" href="{{ '/assets/desk.css' | relative_url }}?v=3">
-<div class="desk">
-  <div class="desk-line">
-    <h1>整理文章</h1>
-    <a id="desk-manage" href="https://github.com/coffee401/essays/tree/main/_essays" target="_blank" rel="noopener noreferrer">在 GitHub 管理文章</a>
-  </div>
-  <p>在本机整理和预览文字，页面不会上传或自动保存稿件。离开前请下载留存。</p>
-  <div class="desk-tabs" role="group" aria-label="选择文章栏目">
-    <button type="button" id="desk-essays" aria-pressed="true">随笔</button>
-    <button type="button" id="desk-tashan" aria-pressed="false">他山</button>
-  </div>
-  {% include order.html %}
-  {% assign collections = 'essays,tashan' | split: ',' %}
-  {% for section in collections %}
-  {% if section == 'essays' %}{% assign shelf = essays %}{% assign label = '随笔' %}
-  {% else %}{% assign shelf = site.tashan | sort: 'date' | reverse %}{% assign label = '他山' %}{% endif %}
-  <details id="desk-list-{{ section }}" class="desk-catalog"{% if section == 'tashan' %} hidden{% endif %}>
-    <summary>管理已发布的{{ label }}（{{ shelf.size }}）</summary>
-    {% if shelf.size > 0 %}
-    <p>点击篇名阅读。选择「编辑」后在 GitHub 修改原文并提交，原来的文章链接会保留。</p>
-    {% for essay in shelf %}
-    <div class="desk-entry">
-      <a href="{{ essay.url | relative_url }}" target="_blank" rel="noopener">{{ essay.title | escape }}</a>
-      <small>{% if essay.sample %}样文 · {% endif %}{{ essay.date | date: '%Y.%m.%d' }}</small>
-      <a href="https://github.com/coffee401/essays/edit/main/{{ essay.path | escape }}" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 编辑《{{ essay.title | escape }}》">编辑</a>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+<title>书房 · 晴天请这边坐</title>
+<link rel="icon" href="../assets/sun.svg">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/reader.css">
+<link rel="stylesheet" href="../assets/desk.css?v=6">
+<script defer src="../assets/study-model.js?v=6"></script>
+<script defer src="../assets/study-word.js?v=6"></script>
+<script defer src="../assets/study-import.js?v=6"></script>
+<script defer src="../assets/vignette.js?v=6"></script>
+<script defer src="../assets/tashan/game-theory/charts.js"></script>
+<script defer src="../assets/desk.js?v=6"></script>
+</head>
+<body>
+<noscript>书房需要启用 JavaScript。</noscript>
+<main>
+  <header id="masthead">
+    <div class="brandline"><a href="https://coffee401.github.io/essays/" target="_blank" rel="noopener"><img src="../assets/sun.svg" alt="" width="41">晴天请这边坐</a><span>书房</span></div>
+    <div class="line"><button class="connection" id="account" title="查看发布方式">检查版本</button><button id="theme" class="icon" aria-label="切换日夜模式"><svg viewBox="0 0 24 24"><path d="M20.8 14.4A9.1 9.1 0 0 1 9.5 3.1 9.1 9.1 0 1 0 20.8 14.4Z"/></svg></button></div>
+  </header>
+  <section id="overview">
+    <aside>
+      <figure id="window">
+        <img src="../assets/at-the-window.webp" width="1122" height="1402" alt="书桌上摊着笔记本，小黑望着湖边的晚霞">
+        <svg viewBox="0 0 1122 1402" fill="none" stroke="#fff6da" stroke-linecap="round" aria-hidden="true">
+          <path stroke-width="8" d="M112 1095C85 1042 164 1018 118 952S126 870 130 850"/>
+          <path stroke-width="6" d="M141 1095C113 1040 183 1006 146 952S151 893 180 870"/>
+        </svg>
+      </figure>
+      <div class="two start"><button class="primary" id="write">＋ 写随笔</button><button class="outline" id="curate">收录到他山</button></div>
+      <button id="drop"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 19v8h26v-8M16 21V4m-7 7 7-7 7 7"/></svg><span>导入文稿，也可拖到这里</span><small>Word · TXT · Markdown · 书房备份</small></button>
+      <p id="privacy"></p>
+    </aside>
+    <div id="bookcase">
+      <div class="spread titlebar"><h1>我的文稿</h1><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="query" placeholder="搜索标题、作者" aria-label="搜索标题、作者"></label></div>
+      <nav class="spread">
+        <div class="line" id="filter"><button data-choice="all">已发布</button><button data-choice="essays">随笔</button><button data-choice="tashan">他山</button><button data-choice="drafts">草稿</button></div>
+        <button id="refresh" aria-label="刷新目录" title="刷新目录">↻</button>
+      </nav>
+      <p id="result" role="status"></p>
+      <ol id="stack"></ol>
     </div>
-    {% endfor %}
-    {% else %}<p>还没有发布的文章。</p>{% endif %}
-  </details>
-  {% endfor %}
-  <noscript>请打开浏览器的 JavaScript 功能后再整理文章。</noscript>
-  <form id="desk-form" autocomplete="off">
-    <label id="desk-mode" hidden>收录方式<select id="desk-kind">
-      <option value="link">原文链接</option>
-      <option value="excerpt">精彩摘录</option>
-      <option value="full">全文收录</option>
-    </select></label>
-    <div class="desk-line desk-bar">
-      <div>
-        <button type="button" id="desk-import">导入文件</button>
-        <input id="desk-file" type="file" accept=".md,.markdown,.txt,.docx" hidden>
-        <small id="desk-formats">Word（.docx）、TXT、Markdown</small>
-      </div>
-      <span id="desk-count">0 字</span>
-    </div>
-    <div id="desk-fields">
-      <div class="desk-top">
-        <label>篇名<input id="desk-title" type="text" placeholder="文章标题" required maxlength="120"></label>
-        <label><span id="desk-date-label">写作日期</span><input id="desk-date" type="date" required min="1000-01-01" max="9999-12-31"></label>
-      </div>
-      <fieldset id="desk-attribution" hidden disabled>
-        <legend class="sr">原作信息</legend>
-        <div class="desk-top">
-          <label>原作者<input id="desk-author" required maxlength="150" placeholder="按原作署名填写"></label>
-          <label>译者（可选）<input id="desk-translator" maxlength="150"></label>
-        </div>
-        <label>来源<input id="desk-source" required maxlength="250" placeholder="书名及版本、刊物或网站名称"></label>
-        <label><span id="desk-url-label">原文链接</span><input type="url" id="desk-url" maxlength="2048" placeholder="https://" spellcheck="false"></label>
-      </fieldset>
-      <div class="desk-top">
-        <label id="desk-description">目录摘句（可选）<input id="desk-excerpt" type="text" maxlength="90" placeholder="留空时自动取自第一段"></label>
-        <label id="desk-caption" hidden>推荐语（可选）<textarea id="desk-recommend" rows="3" maxlength="2000" placeholder="留几句话，说说这篇文章为什么打动你。"></textarea></label>
-        <label>篇首插画<select id="desk-mood">
-          <option value="sun">晴天长椅</option><option value="night">星夜</option><option value="flower">花枝</option><option value="wind">风里的树叶</option><option value="river">江面小船</option><option value="lake">湖边木屋</option><option value="sound">耳机与声波</option><option value="track">操场跑道</option><option value="compass">指南针</option><option value="lens">显微镜</option>
-        </select></label>
-      </div>
-      <div id="desk-body">
-      <label><span id="desk-body-label">正文</span><textarea id="desk-text" rows="11" required maxlength="100000" placeholder="粘贴正文，或从文件导入。"></textarea></label>
-      <small>只保留文字与分段。空一行分段，用「## 」标记小标题。图片及复杂格式请另行处理。</small>
-      <small id="desk-rights" hidden>只收录已获授权或可以公开使用的全文，请保留原作者署名与出处。</small>
-      </div>
-    </div>
-    <article id="desk-preview" hidden></article>
-    <div class="desk-line desk-actions">
-      <button type="button" id="desk-view" aria-controls="desk-preview" aria-expanded="false">预览排版</button>
-      <button type="submit" class="desk-save">下载 Markdown</button>
-    </div>
-    <p id="desk-note" role="status"></p>
-  </form>
-  <section class="desk-publish">
-    <h2 id="desk-publish-title">发布到随笔集</h2>
-    <p><strong>仓库和提交记录都对外公开。</strong>请只上传确定要公开的定稿，勿上传草稿或原始文档。</p>
-    <p>用有写入权限的账号登录 GitHub，选择刚下载的 .md 文件，再点击「Commit changes」提交。网站会自动更新。修改旧文时，请从上方的管理入口编辑原文件，以免重复发布。</p>
-    <a id="desk-upload" href="https://github.com/coffee401/essays/upload/main/_essays" target="_blank" rel="noopener noreferrer">前往 GitHub 上传定稿</a>
   </section>
-</div>
-<script defer src="{{ '/assets/desk.js' | relative_url }}?v=4"></script>
+  <section id="studio" hidden>
+    <header id="commands">
+      <button id="return">← 书房</button>
+      <span id="state" role="status"></span>
+      <div class="line"><button id="flip">预览</button><button id="save">存草稿</button><button id="backup">备份</button><button id="publish" class="primary">发布文章</button></div>
+    </header>
+    <div id="pages">
+      <div id="editor">
+        <div class="spread" id="imports"><div id="sections" class="line"><button data-section="essays">随笔</button><button data-section="tashan">他山</button></div><button id="fileOpen">导入文稿 ↑</button></div>
+        <div id="alert" hidden></div>
+        <div id="fields">
+          <label class="sr" for="title">文章标题</label><textarea id="title" placeholder="写下篇名" maxlength="180" rows="1"></textarea>
+          <div class="two"><label><span id="dateLabel">写作日期</span><input type="date" id="date" min="1000-01-01" max="9999-12-31"></label><label>篇首插画<select id="mood"></select></label></div>
+          <div id="credits" hidden>
+            <div class="two"><label>收录方式<select id="kind"><option value="full">全文收录</option><option value="excerpt">精彩摘录</option><option value="link">原文链接</option></select></label><label>原作者<input id="author" placeholder="按原作署名填写"></label></div>
+            <div class="two"><label>来源<textarea id="source" rows="1" placeholder="刊物、网站或书名"></textarea></label><label>译者<input id="translator" placeholder="选填"></label></div>
+            <label>原文链接<input type="url" id="original_url" placeholder="https://" spellcheck="false"></label>
+            <label>副标题<textarea id="subtitle" rows="1" placeholder="选填"></textarea></label>
+            <label>我的推荐语<textarea rows="1" id="note" placeholder="以 Coffee401 署名，选填"></textarea></label>
+          </div>
+          <label id="blurb">目录摘句<input id="description" placeholder="留空时取自第一段"></label>
+        </div>
+        <section id="bodyEdit">
+          <div class="toolrow line"><select id="blockType" aria-label="当前段落样式"><option value="p">正文</option><option value="h2">章标题</option><option value="h3">小标题</option><option value="quote">引用</option></select><button id="plus">＋ 段落</button><button id="photo">＋ 图片</button><button id="jump">目录</button><button id="up" title="上移" aria-label="上移">↑</button><button id="down" title="下移" aria-label="下移">↓</button><button id="cut">移除</button></div>
+          <div id="blocks"></div>
+          <button class="outline" id="append">＋ 在末尾继续写</button>
+        </section>
+        <footer class="spread"><button id="markdown">导出文字稿 .md</button><div class="line" id="manage"><button id="withdraw">撤回到草稿</button><button id="delete">删除文章</button></div></footer>
+      </div>
+      <div id="galley">
+        <div class="spread"><span id="count"></span><div class="line"><button id="computer" aria-pressed="true">电脑</button><button id="phone" aria-pressed="false">手机</button><button id="dark" aria-pressed="false">夜间</button><button id="expand" title="展开校样">展开</button></div></div>
+        <iframe src="proof.html?v=6" id="proof" title="排版实时预览"></iframe>
+      </div>
+    </div>
+  </section>
+  <input type="file" id="file" hidden accept=".md,.markdown,.txt,.docx,.shufang">
+  <input type="file" id="pictures" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif" multiple>
+  <dialog id="popup" aria-labelledby="question">
+    <h2 id="question"></h2><div id="details"></div><div class="line" id="answers"></div>
+  </dialog>
+  <div id="veil" hidden>拖到这里导入</div>
+  <div id="toast" role="status" hidden></div>
+</main>
+</body></html>

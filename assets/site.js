@@ -38,6 +38,19 @@
     try { return JSON.parse(storage.read(name)) || fallback; } catch { return fallback; }
   };
   const marks = () => readJson('marks',[]);
+  let library, published, loading;
+  function loadLibrary() {
+    if (!loading) {
+      loading = fetch($('library').dataset.src, {cache:'no-cache'}).then(async res => {
+        if (!res.ok) throw Error();
+        const entries = await res.json();
+        if (!Array.isArray(entries) || !entries.every(e=>/^\/essays\/(read|tashan)\/.+\/$/.test(e?.href))) throw Error();
+        published = new Set(entries.map(e=>e.href));
+        library = entries;
+      }).finally(()=>{loading=null;});
+    }
+    return loading;
+  }
   function refreshBook() {
     const list = $('book-list');
     list.replaceChildren();
@@ -48,10 +61,20 @@
     for (const item of all) {
       if (!item.url?.startsWith('/essays/read/') && !item.url?.startsWith('/essays/tashan/')) continue;
       const row=document.createElement('div'), link=document.createElement('a'), caption=document.createElement('small');
-      link.href=item.url+'#'+item.id;
       caption.textContent=(item===last ? '上次读到　' : '') + (item.url.startsWith('/essays/tashan/') ? '他山 · ' : '') + '《'+item.title+'》';
       link.append(caption, document.createTextNode(item.text));
-      link.onclick=()=> $('book').close();
+      const linkIfAvailable=()=>{
+        if (published && !published.has(item.url.replace(/index\.html$/, ''))) {
+          caption.append(' · 已下架');
+          link.setAttribute('aria-disabled','true');
+          return;
+        }
+        link.href=item.url+'#'+item.id;
+        link.onclick=()=> $('book').close();
+      };
+      // A failed lookup says nothing about availability. Keep the saved link.
+      if ($('book').open && !published) loadLibrary().then(linkIfAvailable,linkIfAvailable);
+      else linkIfAvailable();
       const remove=document.createElement('button');
       remove.textContent='移除';
       remove.setAttribute('aria-label','移除'+item.title+'的'+ (item===last?'阅读位置':'摘录'));
@@ -66,7 +89,7 @@
     }
   }
   $('book-open').classList.toggle('filled',marks().length>0);
-  $('book-open').onclick=()=>{refreshBook();$('book').showModal();};
+  $('book-open').onclick=()=>{$('book').showModal();refreshBook();};
   window.essay={storage,marks,notify,refreshBook};
   if ($('shelf')) {
     const entries=[...$('shelf').children];
@@ -94,7 +117,6 @@
     addEventListener('pageshow',fillShelf);
   }
   const finder = $('finder');
-  let library;
   function search() {
     const words = $('term').value.trim().toLowerCase().split(/\s+/);
     const container = $('results');
@@ -122,9 +144,7 @@
     if (!library) {
       $('match-count').textContent = '正在翻阅…';
       try {
-        const res = await fetch($('library').dataset.src);
-        if (!res.ok) throw Error();
-        library = await res.json();
+        await loadLibrary();
       } catch {
         $('match-count').textContent = '暂时无法读取目录，请稍后重试。';
         return;
