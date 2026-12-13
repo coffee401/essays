@@ -318,7 +318,7 @@ html[data-motion=on]::view-transition-new(root){animation:open-page .36s ease-ou
 .signature{gap:6px;color:var(--muted);font-size:.875rem;letter-spacing:.08em;padding-top:5px}
 .signature:before{content:"";height:1px;width:24px;background:var(--rule);margin-right:10px}
 .signature .penname{font-size:1.22em}
-.signature .penname,.byline .penname{position:relative}
+a .penname{position:relative;display:inline-block}
 a .penname:after{content:"";position:absolute;bottom:-2px;left:0;right:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .32s}
 a:is(:hover,:focus-visible) .penname:after{transform:scaleX(1)}
 .byline{gap:5px}
