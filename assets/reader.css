@@ -97,6 +97,37 @@ html:has(.paper.entry){scroll-padding-top:0}
 }
 .guide:after{content:"";position:absolute;top:8px;width:100%;height:1px;left:0;background:var(--accent)}
 .guide.shown{opacity:.86}
+
+/* Keep the sun in regular reading. In focus mode its anchor carries a cat. */
+.reading-cat,.focused .guide:after{display:none}
+@media screen{
+  .entry .prose.focused{
+    --cat-space:clamp(40px,var(--page-edge),56px);
+    --extra:max(0px,40px - var(--page-edge));
+    margin-left:var(--extra);
+  }
+  .entry .prose.focused :is(.study-image,.plate)[data-size=wide]{translate:calc(var(--extra) / -2) 0}
+  .entry .prose.focused p.current.saved:after{left:-7px;top:.82em;width:5px;height:12px}
+  .focused .guide{top:4px;left:auto;right:100%;width:var(--cat-space);height:0;background:none;z-index:1}
+  .focused .guide.shown{opacity:1}
+  .focused .guide.shown .reading-cat{
+    display:grid;place-items:center;width:100%;height:max(44px,var(--cat-space));
+    transform:translateY(-50%);pointer-events:auto;touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;user-select:none;
+  }
+}
+.reading-cat:focus-visible{outline-offset:-2px;border-radius:50%}
+.reading-cat{
+  --fur:#272927;--shade:#202223;--wash:#484945;--edge:#ad9685;
+  --ear:#c18b70;--leaf:#ab4f2b;--brown:#594434
+}
+.reading-cat svg{width:min(88%,47px);height:auto;overflow:visible;pointer-events:none}
+.reading-cat .line{fill:none;stroke:var(--brown)}
+.reading-cat .leaf path:first-child{stroke:var(--leaf);stroke-width:3.4}
+.reading-cat .leaf path:last-child{stroke-width:1.6}
+[data-theme=night] .reading-cat{--shade:#101111;--edge:#ac9479;--brown:#d8b98d;--leaf:#dc9064}
+[data-theme=night] .reading-cat .fur{filter:drop-shadow(0 0 1.8px #ffe1bc) drop-shadow(0 0 .65px #ffe2baab)}
+
 .entry .prose p{transition:color .32s,background-color .35s}
 .entry .prose p.pointed:not(.saved):before,.entry .prose.focused p.current:not(.saved):before{
   content:"";position:absolute;inset:0;pointer-events:none;transform-origin:left;

@@ -1,0 +1,18 @@
+---
+layout: default
+---
+<style>
+.updates{max-width:640px;line-height:2;letter-spacing:.045em}
+.updates header{text-align:center;margin-bottom:3em}
+.updates header img{width:44px;margin:0 auto 16px}
+.updates h1{font-weight:600;font-size:clamp(1.8rem,4vw,2.25rem);letter-spacing:.14em}
+.updates h2{font:normal .9rem/2 var(--sans);color:var(--muted);letter-spacing:.12em;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.updates h3{font-size:1.24rem;line-height:1.6;color:var(--accent);font-weight:600;margin:1.9em 0 .45em}
+.updates p{font-size:1.06rem;line-height:2.05;margin:0 0 1.6em}
+.updates p a{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.32em}
+@media(max-width:540px){.updates h3{font-size:1.12rem}.updates p{font-size:1rem}}
+</style>
+<article class="paper updates">
+  <header><img src="{{ '/assets/sun.svg' | relative_url }}" alt=""><h1>{{ page.title }}</h1></header>
+  {{ content }}
+</article>

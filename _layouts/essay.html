@@ -102,7 +102,7 @@ layout: default
     <form method="dialog"><h2 id="parts-head">小节</h2><button type="submit" class="icon" aria-label="关闭小节"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M4 20 20 4"/></svg></button></form>
     <div class="sections"></div>
   </dialog>
-  <div class="prose">{{ content }}<span class="guide" aria-hidden="true"></span></div>
+  <div class="prose">{{ content }}<span class="guide">{% include reading-cat.html %}</span></div>
   <div class="coda"><button aria-label="回到篇首" title="回到篇首" type="button"><img src="{{ '/assets/sun.svg' | relative_url }}" alt=""></button></div>
   {% else %}
   <a class="ts-back" href="{{ directory }}">← 返回他山</a>
