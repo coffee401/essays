@@ -11,7 +11,16 @@ collections:
   essays:
     output: true
     permalink: /read/:name/
+  tashan:
+    output: true
+    permalink: /tashan/:name/
 defaults:
+  - scope:
+      path: ""
+      type: tashan
+    values:
+      layout: essay
+      mood: river
   - scope:
       path: ""
       type: essays

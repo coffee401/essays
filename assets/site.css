@@ -345,3 +345,16 @@ a:is(:hover,:focus-visible) .penname:after{transform:scaleX(1)}
   .entry .details{gap:20px;font-size:.77rem}
   .entry .details .byline+*:before{left:-10px}
 }
+
+#results a small{display:block;font:.84rem/1.8 var(--sans);color:var(--muted);margin-top:.25rem}
+@media(min-width:851px) and (max-width:970px){.mast nav{gap:19px}.signature:before{display:none}}
+@media(max-width:685px){
+  .mast.frame{height:auto;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:auto auto;gap:8px 0;padding:20px 0 12px}
+  .mast .nameplate{grid-area:1/1/2/4}.mast nav{display:contents}
+  .mast nav .utilities{grid-area:1/4;justify-self:end;margin-right:-6px}
+  .mast.frame nav>:is(a,button){grid-row:2;display:block;width:max-content;justify-self:start;line-height:2.6;font-size:.98rem;letter-spacing:.12em}
+  .mast.frame nav .nav-tashan{justify-self:center;transform:translateX(-12%)}
+  .mast nav #book-open{justify-self:center;transform:translateX(10%)}
+  .mast.frame nav>a:last-of-type{justify-self:end}
+  .mast.frame nav>a[aria-current]:after{bottom:.12em}
+}

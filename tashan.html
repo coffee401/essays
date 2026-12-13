@@ -1,0 +1,59 @@
+---
+layout: default
+permalink: /tashan/
+title: 他山
+description: Coffee401 选读。一些读过之后，仍在心里停留的文字。
+---
+{% assign selections = site.tashan | sort: 'date' | reverse %}
+<div class="frame">
+  <header class="ranges">
+    <div class="distance">
+      <img src="{{ '/assets/tashan/mountains.webp' | relative_url }}" alt="暮色中的重山和一叶小舟，岸边松树下有人捧书而读" width="2172" height="724" fetchpriority="high">
+      <svg viewBox="0 0 1200 400" aria-hidden="true" fill="none">
+        <g class="swifts" fill="#2f473f">
+          <path d="M394 76q8 -1 10 4 4 -7 12 -8 -7 4 -11 11 -5 -5 -11 -7Z"/>
+          <path d="M422 93q7 -2 10 2 3 -5 9 -5 -6 3 -9 8 -4 -4 -10 -5Z"/>
+          <path d="M452 61q5 -1 7 2 3 -4 7 -3 -4 2 -7 6 -3 -4 -7 -5Z"/>
+        </g>
+        <g stroke="#fff4bc" stroke-width="1.8" stroke-linecap="round">
+          <path class="wake" d="M745 258h18m9 -4h12m-19 21h8m-36 14h30m-7 10h25m-44 17h20m4 18h13"/>
+          <path class="wake late" d="M773 265h10m-41 7h12m10 12h17m-26 8h7m-28 16h20m-2 15h21m-34 14h14"/>
+        </g>
+      </svg>
+    </div>
+    <div class="range-title">
+      <h1>他山</h1>
+      <p>一些读过之后，<br>仍在心里停留的文字。</p>
+      <a href="{{ '/about/' | relative_url }}"><bdi class="penname">{{ site.author | escape }}</bdi> 选读</a>
+    </div>
+  </header>
+  <section class="selections" aria-labelledby="selections-heading">
+    <div class="list-head">
+      <h2 id="selections-heading">选读</h2>
+      <span class="count">共 {{ selections.size }} 篇</span>
+      <span class="sort-label">按收录时间</span>
+    </div>
+    <ul>
+    {% for work in selections %}
+      <li>
+        <a class="selection" href="{{ work.url | relative_url }}">
+          <div>
+            <h3>{{ work.title | escape }}</h3>
+            <div class="selection-meta">
+              <bdi>{{ work.author | default: '未署名' | escape }}</bdi>
+              {% if work.translator and work.translator != '' %}<span>{{ work.translator | escape }} 译</span>{% endif %}
+              <span>{% case work.kind %}{% when 'link' %}原文链接{% when 'excerpt' %}摘录{% else %}全文{% endcase %}</span>
+            </div>
+            {% assign intro = work.subtitle | default: work.note | default: work.description %}
+            {% if intro and intro != '' %}<p>{{ intro | truncate: 76 | escape }}</p>{% endif %}
+          </div>
+          <time datetime="{{ work.date | date: '%Y-%m-%d' }}">{{ work.date | date: '%Y.%m.%d' }}</time>
+          <svg viewBox="0 0 32 16" aria-hidden="true"><path d="M1 8h29M23 1l7 7-7 7"/></svg>
+        </a>
+      </li>
+    {% else %}
+      <li class="no-selection">尚未收录文章。<a href="{{ '/' | relative_url }}#contents">去读随笔 →</a></li>
+    {% endfor %}
+    </ul>
+  </section>
+</div>

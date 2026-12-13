@@ -1,7 +1,17 @@
 ---
 layout: default
 ---
-{% include order.html %}
+{% if page.collection == 'tashan' %}
+  {% assign essays = site.tashan | sort: 'date' | reverse %}
+  {% assign directory = '/tashan/' | relative_url %}
+  {% assign original = page.original_url | default: '' | strip %}
+  {% assign https = original | slice: 0, 8 | downcase %}
+  {% assign http = original | slice: 0, 7 | downcase %}
+  {% unless https == 'https://' or http == 'http://' %}{% assign original = '' %}{% endunless %}
+{% else %}
+  {% include order.html %}
+  {% assign directory = '/' | relative_url | append: '#contents' %}
+{% endif %}
 {% for e in essays %}{% if e.url == page.url %}
   {% unless forloop.first %}{% assign prior_i = forloop.index0 | minus: 1 %}{% assign prior = essays[prior_i] %}{% endunless %}
   {% assign following = essays[forloop.index] %}
@@ -10,13 +20,41 @@ layout: default
   <header class="piece-head">
     <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
     <h1{% if page.title contains '？先' %} class="compound"{% endif %}>{{ page.title | escape | replace: "？先", '？<br class="title-pause">先' }}</h1>
+    {% if page.collection == 'tashan' %}
+    {% if page.subtitle %}<p class="ts-subtitle">{{ page.subtitle | escape }}</p>{% endif %}
+    <p class="ts-credits">
+      <span>原作者 <bdi>{{ page.author | default: '未署名' | escape }}</bdi></span>
+      {% if page.translator and page.translator != '' %}<span>译者 <bdi>{{ page.translator | escape }}</bdi></span>{% endif %}
+    </p>
+    <p class="ts-publication">
+      {% if page.source and page.source != '' %}<span>来源 {{ page.source | escape }}</span>{% endif %}
+      <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }} 收录</time>
+    </p>
+    {% else %}
     <div class="details">
       <a class="byline" rel="author" href="{{ '/about/' | relative_url }}">文<span aria-hidden="true">／</span><bdi class="penname">{{ site.author | escape }}</bdi></a>
       <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time>
     </div>
+    {% endif %}
   </header>
+  {% if page.collection == 'tashan' %}
+    {% assign note = page.note | default: '' | strip %}
+    {% if note != '' %}
+    <aside class="ts-note" aria-label="推荐语">
+      <a href="{{ '/about/' | relative_url }}"><bdi class="penname">{{ site.author | escape }}</bdi> 的推荐语</a>
+      <p>{{ note | escape }}</p>
+    </aside>
+    {% endif %}
+    <div class="ts-edition">
+      <a href="{{ directory }}">他山 · <bdi class="penname">{{ site.author | escape }}</bdi> 选读</a>
+      <span>{% case page.kind %}{% when 'link' %}原文链接{% when 'excerpt' %}原文摘录{% else %}全文收录{% endcase %}</span>
+      {% if page.chart_set %}<button hidden id="plates-open" type="button" aria-haspopup="dialog">浏览图表</button>{% endif %}
+      {% if original != '' %}<a href="{{ original | escape }}" target="_blank" rel="noopener noreferrer">阅读原文 <span aria-hidden="true">↗</span><span class="sr">（在新窗口打开）</span></a>{% endif %}
+    </div>
+  {% endif %}
+  {% unless page.collection == 'tashan' and page.kind == 'link' %}
   <nav class="ribbon" aria-label="阅读工具">
-    <a href="{{ '/' | relative_url }}#contents">目录</a>
+    <a href="{{ directory }}">{% if page.collection == 'tashan' %}他山{% else %}目录{% endif %}</a>
     <button type="button" id="chapters" aria-haspopup="dialog" hidden>小节</button>
     <span class="space"></span>
     <button type="button" id="focus-read" aria-pressed="false" title="专注阅读，轻点段落可定位">专注</button>
@@ -60,6 +98,9 @@ layout: default
   </dialog>
   <div class="prose">{{ content }}<span class="guide" aria-hidden="true"></span></div>
   <div class="coda"><button aria-label="回到篇首" title="回到篇首" type="button"><img src="{{ '/assets/sun.svg' | relative_url }}" alt=""></button></div>
+  {% else %}
+  <a class="ts-back" href="{{ directory }}">← 返回他山</a>
+  {% endunless %}
   {% if page.series %}{% assign others = essays | where: "series",page.series | sort: "part" %}
   <nav class="paired" aria-label="同系列文章">{% for other in others %}{% unless other.url == page.url %}
     <a href="{{ other.url | relative_url }}"><small>{% if other.part > page.part %}接着读{% else %}回看前篇{% endif %}</small>《{{ other.title | escape }}》</a>

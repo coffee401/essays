@@ -3,8 +3,12 @@
   const get = key => document.getElementById('desk-' + key);
   const form = get('form'), title = get('title'), date = get('date'), text = get('text');
   const note = get('note'), file = get('file'), view = get('view'), preview = get('preview');
-  const day = new Date();
-  date.value = new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const kind = get('kind'), url = get('url');
+  const today = () => {
+    const day = new Date();
+    return new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
+  date.value = today();
   const nonce = () => crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0');
   let suffix = nonce();
 
@@ -17,6 +21,65 @@
     note.textContent = '';
     count();
   });
+
+  const fields = ['title','date','excerpt','mood','author','source','url','translator','recommend'];
+  const metadata = {author: 'author', source: 'source', translator: 'translator', original_url: 'url', note: 'recommend'};
+  let section = 'essays', revision = 0;
+  const modes = ['link','excerpt','full'];
+  const drafts = {
+    essays: {kind: 'essay', bodies: {}, suffix},
+    tashan: {kind: 'link', bodies: {}, suffix: nonce()}
+  };
+  const collecting = () => section === 'tashan';
+  const linkOnly = () => collecting() && kind.value === 'link';
+  function refresh() {
+    const other = collecting(), link = linkOnly(), folder = '_' + section;
+    document.querySelector('.desk').dataset.section = section;
+    for (const tab of Object.keys(drafts)) {
+      get(tab).setAttribute('aria-pressed',String(tab === section));
+      get('list-' + tab).hidden = tab !== section;
+    }
+    get('manage').href = 'https://github.com/coffee401/essays/tree/main/' + folder;
+    get('upload').href = 'https://github.com/coffee401/essays/upload/main/' + folder;
+    get('publish-title').textContent = other ? '发布到「他山」' : '发布到随笔集';
+    get('mode').hidden = get('caption').hidden = get('attribution').hidden = !other;
+    get('attribution').disabled = !other;
+    get('description').hidden = other;
+    get('formats').textContent = link ? '可重新导入已下载的他山 Markdown' : 'Word（.docx）、TXT、Markdown';
+    file.accept = link ? '.md,.markdown' : '.md,.markdown,.txt,.docx';
+    get('date-label').textContent = other ? '收录日期' : '写作日期';
+    get('url-label').textContent = link ? '原文链接' : '原文链接（可选）';
+    url.required = link;
+    get('body').hidden = get('count').hidden = text.disabled = link;
+    text.required = !link;
+    get('body-label').textContent = other && kind.value === 'excerpt' ? '摘录原文' : '正文';
+    get('rights').hidden = !other || kind.value !== 'full';
+    for (const control of form.elements) control.setCustomValidity('');
+    note.textContent = '';
+    count();
+    showEditor();
+  }
+  // Keep each section and each body in memory only. A link never exports a hidden draft.
+  function switchTo(tab, nextKind = drafts[tab].kind) {
+    revision++;
+    const prev = drafts[section], next = drafts[tab];
+    prev.bodies[prev.kind] = text.value;
+    prev.suffix = suffix;
+    prev.fields = fields.map(key => get(key).value);
+    section = tab;
+    next.kind = nextKind;
+    suffix = next.suffix;
+    next.fields ||= fields.map(key => ({date: today(), mood: collecting() ? 'river' : 'sun'})[key] || '');
+    fields.forEach((key,i) => { get(key).value = next.fields[i]; });
+    kind.value = collecting() ? nextKind : 'link';
+    text.value = next.bodies[nextKind] || '';
+    refresh();
+  }
+  for (const tab of Object.keys(drafts)) get(tab).onclick = () => {
+    if (section !== tab) switchTo(tab);
+  };
+  kind.onchange = () => switchTo('tashan',kind.value);
+  refresh();
 
   // Extract only the main document. Ignore media, external relationships and macros.
   async function wordText(buffer) {
@@ -82,7 +145,7 @@
 
   get('import').addEventListener('click', () => file.click());
   file.addEventListener('change', async () => {
-    const draft = file.files[0];
+    const draft = file.files[0], current = ++revision;
     file.value = '';
     if (!draft) return;
     if (!/\.(docx|md|markdown|txt)$/i.test(draft.name) || draft.size > 16 * 1024 * 1024) {
@@ -92,8 +155,10 @@
     try {
       note.textContent = '正在本机读取文件…';
       let body = /\.docx$/i.test(draft.name) ? await wordText(await draft.arrayBuffer()) : await draft.text();
+      if (current !== revision) return;
       body = body.replace(/\r\n?/g, '\n').trim();
-      let name = '', written = '', mood='sun', excerpt='';
+      let name = '', written = '', mood = collecting() ? 'river' : 'sun', excerpt='', importedKind;
+      const imported = {};
       const printed = body.match(/^([^\n]{1,120})\n+（(\d{4})年(\d{1,2})月(\d{1,2})日）\n+([\s\S]+)$/);
       if(printed){
         name=printed[1].trim();
@@ -103,7 +168,20 @@
       if (/\.(md|markdown)$/i.test(draft.name)) {
         const header = body.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
         if (header) {
-          mood = header[1].match(/^mood: *([a-z]+)$/m)?.[1] || 'sun';
+          const readValue = key => {
+            const line = header[1].split('\n').find(row => row.startsWith(key + ':'));
+            const raw = line ? line.slice(key.length + 1).trim() : '';
+            try { return String(JSON.parse(raw)); } catch { return raw.replace(/^'(.*)'$/, '$1'); }
+          };
+          mood = readValue('mood') || mood;
+          importedKind = readValue('kind');
+          if (modes.includes(importedKind)) {
+            if (!collecting()) {
+              note.textContent = '这是「他山」的收录文件，请先切换到「他山」再导入。';
+              return;
+            }
+            for (const [field, key] of Object.entries(metadata)) imported[key] = readValue(field);
+          } else importedKind = '';
           try { excerpt=JSON.parse(header[1].match(/^description: *(.+)$/m)?.[1] || '""'); }catch{}
           const raw = header[1].match(/^title:[ \t]*(.+)$/m)?.[1];
           if (raw) {
@@ -117,36 +195,59 @@
         const first = body.match(/^#\s+(.+)\n/);
         if (first && !name) { name = first[1]; body = body.slice(first[0].length).trim(); }
       }
-      if (!body || body.includes('\u0000')) throw Error();
+      if (linkOnly() && !importedKind) {
+        note.textContent = '导入正文前，请先选择「精彩摘录」或「全文收录」。';
+        return;
+      }
+      if ((!body && importedKind !== 'link') || body.includes('\u0000')) throw Error();
       if (body.length > text.maxLength) {
         note.textContent = '正文超过十万字，请分篇整理。';
         return;
       }
-      if ((text.value || title.value) && !confirm('导入将替换当前篇名和正文。未保存的文字会丢失，继续吗？')) {
+      if ((text.value || fields.some(key => key !== 'mood' && key !== 'date' && get(key).value)
+          || Object.values(drafts[section].bodies).some(Boolean)) &&
+          !confirm('导入会替换本栏稿件，包含其他收录方式的正文。尚未下载的文字会丢失，继续吗？')) {
         note.textContent = '';
         return;
       }
-      showEditor();
+      if (collecting()) {
+        const entry = drafts.tashan;
+        entry.bodies = {};
+        entry.kind = kind.value = importedKind || kind.value;
+        for (const key of Object.values(metadata)) get(key).value = imported[key] || '';
+      }
       title.value = (name || draft.name.replace(/\.[^.]+$/, '')).slice(0, title.maxLength);
-      date.value=written || new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+      date.value=(collecting() && !importedKind ? today() : written) || today();
       get('mood').value=mood;
       if(!get('mood').value)get('mood').value='sun';
       get('excerpt').value=excerpt;
       suffix = nonce();
-      text.value = body;
-      title.setCustomValidity('');
-      text.setCustomValidity('');
-      count();
-      note.textContent = '已在本机导入。请核对篇名、写作日期和分段。';
+      text.value = linkOnly() ? '' : body;
+      refresh();
+      note.textContent = collecting() ? '已在本机导入。请核对原作者、来源及收录方式。' : '已在本机导入。请核对篇名、写作日期和分段。';
       title.focus();
     } catch {
+      if (current !== revision) return;
       note.textContent = '无法提取文字。请另存为无密码的 .docx、UTF-8 文本，或直接粘贴正文。';
     }
   });
 
   function validate() {
     title.setCustomValidity(title.value.trim() ? '' : '请填写篇名。');
-    text.setCustomValidity(text.value.trim() ? '' : '请填写正文。');
+    text.setCustomValidity(linkOnly() || text.value.trim() ? '' : '请填写正文。');
+    if (collecting()) {
+      for (const key of ['author','source']) {
+        get(key).setCustomValidity(get(key).value.trim() ? '' : '请填写原作者和来源。');
+      }
+      url.setCustomValidity('');
+      const raw = url.value.trim();
+      if (raw) {
+        try {
+          const parsed = new URL(raw);
+          if (!/^https?:\/\/[^/\s]/i.test(raw) || /[\s\\]/.test(raw) || parsed.username || parsed.password) throw Error();
+        } catch { url.setCustomValidity('请使用以 https:// 或 http:// 开头的有效原文链接。'); }
+      }
+    }
     return form.reportValidity();
   }
   function showEditor() {
@@ -166,11 +267,24 @@
       const el = document.createElement(tag);
       el.textContent = str;
       preview.append(el);
+      return el;
     };
     preview.replaceChildren();
     append('h2', title.value.trim());
-    append('small', date.value.replaceAll('-', ' . '));
-    blocks().forEach(({ heading, lines }) => append(heading ? 'h3' : 'p', lines.join('\n')));
+    if (collecting()) {
+      const translator = get('translator').value.trim(), recommendation = get('recommend').value.trim();
+      append('small', get('author').value.trim() + ' 著' + (translator ? ' · ' + translator + ' 译' : '') +
+        '　来源 ' + get('source').value.trim() + '　收录于 ' + date.value);
+      if (recommendation) append('p', 'Coffee401 推荐\n' + recommendation).className = 'desk-recommend';
+      if (url.value) {
+        const origin = append('a', '阅读原文 ↗');
+        origin.href = new URL(url.value).href;
+        origin.target = '_blank';
+        origin.rel = 'noopener noreferrer';
+      }
+      if (!linkOnly()) append('h3', kind.value === 'excerpt' ? '原文摘录' : '全文');
+    } else append('small', date.value.replaceAll('-', ' . '));
+    if (!linkOnly()) blocks().forEach(({ heading, lines }) => append(heading ? 'h3' : 'p', lines.join('\n')));
     get('fields').hidden = true;
     preview.hidden = false;
     view.textContent = '继续修改';
@@ -181,15 +295,24 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!validate()) return;
-    const paragraphs = blocks();
-    const first = (paragraphs.find(p => !p.heading) || paragraphs[0]).lines.join(' ');
-    const description = get('excerpt').value.trim() || Array.from(first).slice(0, 68).join('');
+    const paragraphs = linkOnly() ? [] : blocks();
+    const meta = [];
+    if (collecting()) {
+      meta.push('kind: ' + kind.value);
+      for (const [field,key] of Object.entries(metadata)) {
+        const value = get(key).value.trim();
+        if (value) meta.push(field + ': ' + yamlString(key === 'url' ? new URL(value).href : value));
+      }
+    } else {
+      const first = (paragraphs.find(p => !p.heading) || paragraphs[0]).lines.join(' ');
+      const description = get('excerpt').value.trim() || Array.from(first).slice(0, 68).join('');
+      meta.push('description: ' + yamlString(description), 'sample: false');
+    }
     const md = [
       '---',
       'title: ' + yamlString(title.value.trim()),
       'date: ' + date.value,
-      'description: ' + yamlString(description),
-      'sample: false',
+      ...meta,
       'mood: ' + get('mood').value,
       'render_with_liquid: false',
       '---', '',
@@ -198,9 +321,9 @@
     ].join('\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
-    link.download = date.value + '-' + suffix + '.md';
+    link.download = date.value + '-' + (collecting() ? 'tashan-' : '') + suffix + '.md';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    note.textContent = '已请求下载 ' + link.download + '。文件尚未上传，请确认内容后再发布。';
+    note.textContent = '已请求下载 ' + link.download + '。文件尚未上传，请确认后发布至 _' + section + '。';
   });
 })();

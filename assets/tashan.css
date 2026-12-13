@@ -1,0 +1,63 @@
+.tashan{
+  --accent:#285f58;--mark:#a34b31;
+  --wash:#e6ede7;--blush:#f4e6dc;
+}
+[data-theme=night] .tashan{
+  --accent:#9fcfbd;--mark:#edab8d;
+  --wash:#263731;--blush:#40312b;
+}
+.tashan ::selection{background:color-mix(in srgb,var(--accent) 25%,transparent)}
+.tashan:has(.ranges) .mast{border-bottom:none}
+.ranges{position:relative;isolation:isolate;display:grid;align-items:center;aspect-ratio:3;color:#273c36}
+.distance{position:absolute;inset:0;overflow:hidden;z-index:-1}
+.distance img,.distance svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.distance:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff2d74f 19%,transparent 40%)}
+.range-title{margin-left:6.6%;width:fit-content}
+.range-title h1{letter-spacing:.24em;font:600 clamp(2.15rem,3.6vw,3.2rem)/1.4 var(--song)}
+.range-title p{font:500 clamp(1.01rem,1.54vw,1.32rem)/1.85 var(--song);letter-spacing:.07em;margin:.84em 0 1.32em}
+.range-title a{display:inline-flex;gap:.52em;align-items:center;font-size:.96rem;color:#2e564e}
+.range-title a:before{content:"";width:2em;height:1px;background:currentColor;margin-right:.25em}
+.range-title .penname{color:inherit}
+.wake,.swifts{transform-box:fill-box;transform-origin:center}
+[data-motion=on] .swifts{animation:ts-flight 19s ease-in-out infinite alternate}
+[data-motion=on] .wake{animation:ts-ripple 3.6s ease-in-out infinite alternate}
+[data-motion=on] .late{animation-delay:-3.5s}
+[data-motion=on] .range-title{animation:arrive .72s ease-out}
+@keyframes ts-flight{0%{transform:translate(-30px,11px) rotate(-2deg)}45%{transform:translate(18px,-17px) rotate(7deg)}100%{transform:translate(98px,5px) rotate(-3deg)}}
+@keyframes ts-ripple{from{opacity:.12;transform:scaleX(.7) translateX(-8px)}to{opacity:.93;transform:scaleX(1.26) translateX(6px)}}
+[data-theme=night] .distance:after{background:linear-gradient(90deg,#0d2524eb,#122620ae 31%,#0b21212b 64%,#0b17172e)}
+[data-theme=night] .ranges,[data-theme=night] .range-title a{color:#fbf3df}
+.selections{margin-top:clamp(3rem,5.5vw,5rem)}
+.selections ul{list-style:none}
+.sort-label{margin-left:auto;font:.86rem/1.5 var(--sans);letter-spacing:.08em;color:var(--muted)}
+.selection{display:grid;grid-template-columns:minmax(0,1fr) auto 2rem;gap:2.2rem;align-items:center;padding:2.12rem .2rem;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.selection h3{font-weight:550;font-size:clamp(1.24rem,1.73vw,1.58rem);margin:0;letter-spacing:.065em;line-height:1.55}
+.selection-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:.3em 1em;color:var(--accent);margin-top:.49rem;font:1.04rem/1.65 Georgia,var(--song)}
+.selection-meta span{padding-left:1em;border-left:1px solid var(--rule);font:.83rem/1.1 var(--sans);letter-spacing:.06em}
+.selection p{color:var(--muted);margin-top:.87rem;letter-spacing:.048em;line-height:1.85}
+.selection time{font:1rem/1.65 Georgia,serif;color:var(--muted);letter-spacing:.06em}
+.selection svg{width:30px;fill:none;stroke:var(--accent);stroke-width:1.3}
+[data-motion=on] .selection svg{transition:transform .4s}
+[data-motion=on] .selection:is(:hover,:focus-visible) svg{transform:translateX(6px)}
+.no-selection{padding:2rem 0;color:var(--muted)}
+.no-selection a{color:var(--accent)}
+@media(max-width:740px){
+  .ranges{display:flex;flex-direction:column;align-items:stretch;aspect-ratio:auto;color:var(--ink)}
+  .distance{position:relative;aspect-ratio:1.91;width:100%}
+  .distance img,.distance svg{width:auto;height:100%;max-width:none;left:auto;right:0;aspect-ratio:3}
+  [data-theme=night] .distance:after{background:#0b212134}
+  .range-title{display:grid;width:auto;grid-template-columns:1fr auto;align-items:center;margin:1.45rem 0 0}
+  .range-title p{grid-column:1/-1;margin:.66rem 0 0;font-size:1rem;letter-spacing:.03em}
+  .range-title p br{display:none}
+  .range-title a{grid-area:1/2;font-size:.85rem;color:var(--accent)}
+  .range-title h1{font-size:1.86rem}
+  .selections{margin-top:2.75rem}
+  .selection{position:relative;grid-template-columns:minmax(0,1fr) 1.6rem;gap:1em;padding:1.4em 0}
+  .selection time{font-size:.88rem;grid-area:2/1}
+  .selection svg{width:24px;grid-area:2/2}
+  .selection>div{grid-column:1/-1}
+  .selection p{font-size:.95rem;margin-top:.6em}
+  .selection-meta{font-size:.97rem}
+  .sort-label{font-size:.75rem}
+}
+@media(prefers-reduced-motion:reduce){.tashan .ranges *{animation:none!important}}

@@ -4,17 +4,26 @@ title: 整理文章
 robots: noindex
 permalink: /desk/
 ---
-<link rel="stylesheet" href="{{ '/assets/desk.css' | relative_url }}?v=2">
+<link rel="stylesheet" href="{{ '/assets/desk.css' | relative_url }}?v=3">
 <div class="desk">
   <div class="desk-line">
     <h1>整理文章</h1>
-    <a href="https://github.com/coffee401/essays/tree/main/_essays" target="_blank" rel="noopener noreferrer">在 GitHub 管理文章</a>
+    <a id="desk-manage" href="https://github.com/coffee401/essays/tree/main/_essays" target="_blank" rel="noopener noreferrer">在 GitHub 管理文章</a>
   </div>
   <p>在本机整理和预览文字，页面不会上传或自动保存稿件。离开前请下载留存。</p>
-  <details class="desk-catalog">
-    <summary>管理已发布的文章（{{ site.essays.size }}）</summary>
+  <div class="desk-tabs" role="group" aria-label="选择文章栏目">
+    <button type="button" id="desk-essays" aria-pressed="true">随笔</button>
+    <button type="button" id="desk-tashan" aria-pressed="false">他山</button>
+  </div>
+  {% include order.html %}
+  {% assign collections = 'essays,tashan' | split: ',' %}
+  {% for section in collections %}
+  {% if section == 'essays' %}{% assign shelf = essays %}{% assign label = '随笔' %}
+  {% else %}{% assign shelf = site.tashan | sort: 'date' | reverse %}{% assign label = '他山' %}{% endif %}
+  <details id="desk-list-{{ section }}" class="desk-catalog"{% if section == 'tashan' %} hidden{% endif %}>
+    <summary>管理已发布的{{ label }}（{{ shelf.size }}）</summary>
+    {% if shelf.size > 0 %}
     <p>点击篇名阅读。选择「编辑」后在 GitHub 修改原文并提交，原来的文章链接会保留。</p>
-    {% include order.html %}{% assign shelf = essays %}
     {% for essay in shelf %}
     <div class="desk-entry">
       <a href="{{ essay.url | relative_url }}" target="_blank" rel="noopener">{{ essay.title | escape }}</a>
@@ -22,30 +31,50 @@ permalink: /desk/
       <a href="https://github.com/coffee401/essays/edit/main/{{ essay.path | escape }}" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 编辑《{{ essay.title | escape }}》">编辑</a>
     </div>
     {% endfor %}
+    {% else %}<p>还没有发布的文章。</p>{% endif %}
   </details>
+  {% endfor %}
   <noscript>请打开浏览器的 JavaScript 功能后再整理文章。</noscript>
   <form id="desk-form" autocomplete="off">
+    <label id="desk-mode" hidden>收录方式<select id="desk-kind">
+      <option value="link">原文链接</option>
+      <option value="excerpt">精彩摘录</option>
+      <option value="full">全文收录</option>
+    </select></label>
     <div class="desk-line desk-bar">
       <div>
         <button type="button" id="desk-import">导入文件</button>
         <input id="desk-file" type="file" accept=".md,.markdown,.txt,.docx" hidden>
-        <small>Word（.docx）、TXT、Markdown</small>
+        <small id="desk-formats">Word（.docx）、TXT、Markdown</small>
       </div>
       <span id="desk-count">0 字</span>
     </div>
     <div id="desk-fields">
       <div class="desk-top">
         <label>篇名<input id="desk-title" type="text" placeholder="文章标题" required maxlength="120"></label>
-        <label>写作日期<input id="desk-date" type="date" required min="1000-01-01" max="9999-12-31"></label>
+        <label><span id="desk-date-label">写作日期</span><input id="desk-date" type="date" required min="1000-01-01" max="9999-12-31"></label>
       </div>
+      <fieldset id="desk-attribution" hidden disabled>
+        <legend class="sr">原作信息</legend>
+        <div class="desk-top">
+          <label>原作者<input id="desk-author" required maxlength="150" placeholder="按原作署名填写"></label>
+          <label>译者（可选）<input id="desk-translator" maxlength="150"></label>
+        </div>
+        <label>来源<input id="desk-source" required maxlength="250" placeholder="书名及版本、刊物或网站名称"></label>
+        <label><span id="desk-url-label">原文链接</span><input type="url" id="desk-url" maxlength="2048" placeholder="https://" spellcheck="false"></label>
+      </fieldset>
       <div class="desk-top">
-        <label>目录摘句（可选）<input id="desk-excerpt" type="text" maxlength="90" placeholder="留空时自动取自第一段"></label>
+        <label id="desk-description">目录摘句（可选）<input id="desk-excerpt" type="text" maxlength="90" placeholder="留空时自动取自第一段"></label>
+        <label id="desk-caption" hidden>推荐语（可选）<textarea id="desk-recommend" rows="3" maxlength="2000" placeholder="留几句话，说说这篇文章为什么打动你。"></textarea></label>
         <label>篇首插画<select id="desk-mood">
           <option value="sun">晴天长椅</option><option value="night">星夜</option><option value="flower">花枝</option><option value="wind">风里的树叶</option><option value="river">江面小船</option><option value="lake">湖边木屋</option><option value="sound">耳机与声波</option><option value="track">操场跑道</option><option value="compass">指南针</option><option value="lens">显微镜</option>
         </select></label>
       </div>
-      <label>正文<textarea id="desk-text" rows="11" required maxlength="100000" placeholder="粘贴正文，或从文件导入。"></textarea></label>
+      <div id="desk-body">
+      <label><span id="desk-body-label">正文</span><textarea id="desk-text" rows="11" required maxlength="100000" placeholder="粘贴正文，或从文件导入。"></textarea></label>
       <small>只保留文字与分段。空一行分段，用「## 」标记小标题。图片及复杂格式请另行处理。</small>
+      <small id="desk-rights" hidden>只收录已获授权或可以公开使用的全文，请保留原作者署名与出处。</small>
+      </div>
     </div>
     <article id="desk-preview" hidden></article>
     <div class="desk-line desk-actions">
@@ -55,10 +84,10 @@ permalink: /desk/
     <p id="desk-note" role="status"></p>
   </form>
   <section class="desk-publish">
-    <h2>发布到随笔集</h2>
+    <h2 id="desk-publish-title">发布到随笔集</h2>
     <p><strong>仓库和提交记录都对外公开。</strong>请只上传确定要公开的定稿，勿上传草稿或原始文档。</p>
     <p>用有写入权限的账号登录 GitHub，选择刚下载的 .md 文件，再点击「Commit changes」提交。网站会自动更新。修改旧文时，请从上方的管理入口编辑原文件，以免重复发布。</p>
-    <a href="https://github.com/coffee401/essays/upload/main/_essays" target="_blank" rel="noopener noreferrer">前往 GitHub 上传定稿</a>
+    <a id="desk-upload" href="https://github.com/coffee401/essays/upload/main/_essays" target="_blank" rel="noopener noreferrer">前往 GitHub 上传定稿</a>
   </section>
 </div>
-<script defer src="{{ '/assets/desk.js' | relative_url }}?v=3"></script>
+<script defer src="{{ '/assets/desk.js' | relative_url }}?v=4"></script>

@@ -14,7 +14,7 @@
   for (const p of paragraphs) {
     const key=keyFor(p);
     counts[key]=(counts[key]||0)+1;
-    p.id=key+(counts[key]>1?'-'+counts[key]:'');
+    p.id=p.id || key+(counts[key]>1?'-'+counts[key]:'');
   }
   const record=(p,n)=>({id:p.id,url,title,text:p.textContent.slice(0,n)+(p.textContent.length>n?'…':'')});
   function paint(){
@@ -132,6 +132,7 @@
     const link=document.createElement('a');
     link.href='#'+h.id;
     link.textContent=h.textContent;
+    if(h.matches('h2'))link.classList.add('chapter-root');
     link.onclick=()=>{$('outline').close();};
     document.querySelector('.sections').append(link);
   });

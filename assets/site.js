@@ -46,10 +46,10 @@
     $('book-open').classList.toggle('filled',marks().length>0);
     if (!all.length) list.textContent = '读到喜欢的段落，点「摘录」，再点那一段。';
     for (const item of all) {
-      if (!item.url?.startsWith('/essays/read/')) continue;
+      if (!item.url?.startsWith('/essays/read/') && !item.url?.startsWith('/essays/tashan/')) continue;
       const row=document.createElement('div'), link=document.createElement('a'), caption=document.createElement('small');
       link.href=item.url+'#'+item.id;
-      caption.textContent=(item===last ? '上次读到　' : '') + '《'+item.title+'》';
+      caption.textContent=(item===last ? '上次读到　' : '') + (item.url.startsWith('/essays/tashan/') ? '他山 · ' : '') + '《'+item.title+'》';
       link.append(caption, document.createTextNode(item.text));
       link.onclick=()=> $('book').close();
       const remove=document.createElement('button');
@@ -100,12 +100,17 @@
     const container = $('results');
     container.replaceChildren();
     if (!library) return;
-    const hits = library.filter(entry => words.every(word => (entry.title+' '+entry.body).toLowerCase().includes(word)));
+    const hits = library.filter(entry => words.every(word => [entry.title,entry.author,entry.section,entry.other,entry.body].join(' ').toLowerCase().includes(word)));
     $('match-count').textContent = hits.length ? '共 ' + hits.length + ' 篇' : '没有找到相符的文章，试试别的字句。';
     for (const entry of hits) {
       const link = document.createElement('a');
       link.href = entry.href;
       link.textContent = entry.title;
+      if(entry.section==='他山'){
+        const credit=document.createElement('small');
+        credit.textContent='他山 · '+entry.author;
+        link.append(credit);
+      }
       container.append(link);
     }
   }
