@@ -3,7 +3,16 @@
   const $=id=>document.getElementById(id);
   const root=document.documentElement;
   const block=document.querySelector('.entry .prose');
-  const paragraphs=[...block.querySelectorAll('p')];
+  const refs=block.closest('.notebook')&&block.querySelector('.bibliography');
+  if(refs){
+    const fold=document.createElement('details'),summary=document.createElement('summary');
+    fold.className='reading-refs';
+    summary.textContent='书目与校读资料 · '+refs.querySelectorAll('a').length+' 条';
+    refs.before(fold);fold.append(summary,refs);
+    const showReference=()=>{if(/^#ref-\d+$/.test(location.hash))fold.open=true;};
+    showReference();addEventListener('hashchange',showReference);
+  }
+  const paragraphs=[...block.querySelectorAll('p')].filter(p=>!refs?.contains(p));
   const title=document.querySelector('.piece-head h1').textContent;
   const url=location.pathname;
   const keyFor=p=>{

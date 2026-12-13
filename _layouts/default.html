@@ -12,13 +12,17 @@
     {% assign credit = page.author | default: '未署名' %}
     {% assign summary = page.description | default: page.note | default: page.source | default: '他山 · 选读' %}
   {% endif %}
+  {% if page.collection == 'tashan' and page.kind == 'notes' %}
+    {% assign credit = site.author %}
+    {% assign summary = site.author | append: ' 的读书笔记精选。' | append: page.subtitle | append: '，亲自阅读、选摘并记录。' | append: page.source %}
+  {% endif %}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% if page.title and page.title != site.title %}{{ page.title | escape }} · {% endif %}{{ site.title }}</title>
   <meta name="author" content="{{ credit | escape }}">
-  {% unless page.collection == 'tashan' %}<link rel="author" href="{{ '/about/' | absolute_url }}">{% endunless %}
+  {% if page.collection != 'tashan' or page.kind == 'notes' %}<link rel="author" href="{{ '/about/' | absolute_url }}">{% endif %}
   <meta property="og:site_name" content="{{ site.title | escape }}">
-  {% if page.collection == 'essays' %}<meta property="article:author" content="{{ '/about/' | absolute_url }}">{% endif %}
+  {% if page.collection == 'essays' or page.kind == 'notes' %}<meta property="article:author" content="{{ '/about/' | absolute_url }}">{% endif %}
   <meta name="description" content="{{ summary | escape }}">
   <meta property="og:type" content="{% if page.collection == 'essays' or page.collection == 'tashan' %}article{% else %}website{% endif %}">
   <meta property="og:title" content="{{ page.title | default: site.title | escape }} · {{ credit | escape }}">
@@ -45,7 +49,7 @@
   <link rel="stylesheet" href="{{ '/assets/study-media.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <script src="{{ '/assets/study-media.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <link rel="stylesheet" href="{{ '/assets/vignette.css' | relative_url }}">
-  <script src="{{ '/assets/vignette.js' | relative_url }}" defer></script>
+  <script src="{{ '/assets/vignette.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   {% unless page.collection == 'tashan' and page.kind == 'link' %}<script src="{{ '/assets/reader.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>{% endunless %}
   {% if page.collection == 'tashan' %}
   <link rel="stylesheet" href="{{ '/assets/tashan-reader.css' | relative_url }}?v={{ site.time | date: '%s' }}">

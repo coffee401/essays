@@ -16,18 +16,22 @@ layout: default
   {% unless forloop.first %}{% assign prior_i = forloop.index0 | minus: 1 %}{% assign prior = essays[prior_i] %}{% endunless %}
   {% assign following = essays[forloop.index] %}
 {% endif %}{% endfor %}
-<article class="paper entry">
+<article class="paper entry{% if page.kind == 'notes' %} notebook{% endif %}">
   <header class="piece-head">
     <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
     <h1{% if page.title contains '？先' %} class="compound"{% endif %}>{{ page.title | escape | replace: "？先", '？<br class="title-pause">先' }}</h1>
     {% if page.collection == 'tashan' %}
     {% if page.subtitle %}<p class="ts-subtitle">{{ page.subtitle | escape }}</p>{% endif %}
+    {% if page.kind == 'notes' %}
+    <p class="ts-credits notebook-credit"><span><a href="{{ '/about/' | relative_url }}" rel="author"><bdi class="penname">{{ site.author | escape }}</bdi></a>　亲读 · 选摘 · 笔记</span></p>
+    {% else %}
     <p class="ts-credits">
       <span>原作者 <bdi>{{ page.author | default: '未署名' | escape }}</bdi></span>
       {% if page.translator and page.translator != '' %}<span>译者 <bdi>{{ page.translator | escape }}</bdi></span>{% endif %}
     </p>
+    {% endif %}
     <p class="ts-publication">
-      {% if page.source and page.source != '' %}<span>来源 {{ page.source | escape }}</span>{% endif %}
+      {% if page.source and page.source != '' and page.kind != 'notes' %}<span>来源 {{ page.source | escape }}</span>{% endif %}
       <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }} 收录</time>
     </p>
     {% else %}
@@ -45,12 +49,14 @@ layout: default
       <p>{{ note | escape }}</p>
     </aside>
     {% endif %}
+    {% unless page.kind == 'notes' and original == '' %}
     <div class="ts-edition">
       <a href="{{ directory }}">他山 · <bdi class="penname">{{ site.author | escape }}</bdi> 选读</a>
-      <span>{% case page.kind %}{% when 'link' %}原文链接{% when 'excerpt' %}原文摘录{% else %}全文收录{% endcase %}</span>
+      <span>{% case page.kind %}{% when 'notes' %}读书笔记{% when 'link' %}原文链接{% when 'excerpt' %}原文摘录{% else %}全文收录{% endcase %}</span>
       {% if page.chart_set %}<button hidden id="plates-open" type="button" aria-haspopup="dialog">浏览图表</button>{% endif %}
       {% if original != '' %}<a href="{{ original | escape }}" target="_blank" rel="noopener noreferrer">阅读原文 <span aria-hidden="true">↗</span><span class="sr">（在新窗口打开）</span></a>{% endif %}
     </div>
+    {% endunless %}
   {% endif %}
   {% unless page.collection == 'tashan' and page.kind == 'link' %}
   <nav class="ribbon" aria-label="阅读工具">

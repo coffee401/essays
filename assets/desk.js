@@ -236,7 +236,8 @@
   function updateTop(){
     const doc=sheet();
     if(!d||!doc?.getElementById('holder'))return;
-    const night=proofNight?'night':'day',other=S.isOther(d);
+    const night=proofNight?'night':'day',other=S.isOther(d),notes=S.isNotes(d);
+    doc.querySelector('.paper.entry').classList.toggle('notebook',notes);
     $('dark').setAttribute('aria-pressed',String(proofNight));
     doc.documentElement.dataset.theme=night;doc.body.classList.toggle('tashan',other);
     doc.documentElement.dataset.motion=matchMedia('(prefers-reduced-motion:reduce)').matches?'off':'on';
@@ -249,8 +250,11 @@
     }
     const esc=S.esc;
     const day=esc(d.date).replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1 年 $2 月 $3 日');
+    const credit=notes?'<span><bdi class="penname">Coffee401</bdi>　亲读 · 选摘 · 笔记</span>':
+      '<span>原作者 <bdi>'+esc(d.author||'待填写')+'</bdi></span>'+(d.translator?'<span>译者 '+esc(d.translator)+'</span>':'');
+    const source=notes?'':'<span>来源 '+esc(d.source||'待填写')+'</span>';
     doc.getElementById('byline').innerHTML=other?
-      (d.subtitle?'<p class="ts-subtitle">'+esc(d.subtitle)+'</p>':'')+'<p class="ts-credits"><span>原作者 <bdi>'+esc(d.author||'待填写')+'</bdi></span>'+(d.translator?'<span>译者 '+esc(d.translator)+'</span>':'')+'</p><p class="ts-publication"><span>来源 '+esc(d.source||'待填写')+'</span><time>'+day+' 收录</time></p>':
+      (d.subtitle?'<p class="ts-subtitle">'+esc(d.subtitle)+'</p>':'')+'<p class="ts-credits'+(notes?' notebook-credit':'')+'">'+credit+'</p><p class="ts-publication">'+source+'<time>'+day+' 收录</time></p>':
       '<div class="details"><span class="byline">文／<bdi class="penname">Coffee401</bdi></span><time>'+day+'</time></div>';
     doc.getElementById('intro').innerHTML=!other?'':(d.note?'<aside class="ts-note"><a>Coffee401 的推荐语</a><p>'+S.plain(d.note)+'</p></aside>':'')+'<div class="ts-edition">他山 · Coffee401 选读<span>'+esc($('kind').selectedOptions[0]?.text)+'</span>'+(d.original_url?'阅读原文 ↗':'')+'</div>';
   }
@@ -309,7 +313,8 @@
     node.classList.add('selected');
     const type=$('blockType');
     type.disabled=image(b)||b.type==='table';
-    type.value=type.disabled?'p':b.type;
+    const special=S.isNotes(d)&&b.type==='p'&&Object.hasOwn(S.noteStyles,b.style);
+    type.value=type.disabled?'p':special?b.style:b.type;
     $('up').disabled=!current;$('down').disabled=current===d.blocks.length-1;
     if(go){
       node.scrollIntoView({block:'center'});
@@ -343,7 +348,7 @@
     }else{
       const field=document.createElement('textarea');field.rows=1;
       field.setAttribute('aria-label',b.type==='table'?'表格内容':'第 '+(i+1)+' 段');
-      field.placeholder=b.type==='p'?'写下第一句话，或粘贴正文…':'在这里输入…';
+      field.placeholder=b.style==='study-ink'?'引文后按 Shift + Enter，另起一行用“——”注明作者与书名':b.type==='p'?'写下第一句话，或粘贴正文…':'在这里输入…';
       field.value=b.type==='table'?b.rows.map(r=>r.join('\t')).join('\n'):b.text;
       if(b.type==='table'){
         const tip=document.createElement('small');tip.textContent='表格 · 每行一排，列与列之间用制表符分隔';row.append(tip);
@@ -371,7 +376,7 @@
       };
       field.onpaste=e=>{
         const s=e.clipboardData.getData('text/plain').replaceAll('\r','');
-        if(b.type==='table'||!s.includes('\n'))return;
+        if(b.type==='table'||Object.hasOwn(S.noteStyles,b.style)||!s.includes('\n'))return;
         e.preventDefault();
         const parts=S.lines(field.value.slice(0,field.selectionStart)+s.replace(/\n+/g,'\n\n')+field.value.slice(field.selectionEnd));
         if(parts.length)splice(i,1,parts,i+parts.length-1);
@@ -410,7 +415,16 @@
     if((b.type!=='p'||b.text)&&await ask('移除这一项？',(b.text||b.caption||'此项将从当前稿件中移除。').slice(0,90),['取消','移除'])!=='移除')return;
     splice(i,1,[]);
   }
-  $('blockType').onchange=e=>{d.blocks[current].type=e.target.value;rebuild();select(current,true);changed();};
+  $('blockType').onchange=e=>{
+    const b=d.blocks[current],choice=e.target.value;
+    if(Object.hasOwn(S.noteStyles,choice)){
+      b.type='p';b.style=choice;
+    }else{
+      b.type=choice;
+      if(Object.hasOwn(S.noteStyles,b.style))delete b.style;
+    }
+    rebuild();select(current,true);changed();
+  };
   $('plus').onclick=()=>splice(current+1,0,[{type:'p',text:''}]);
   $('append').onclick=()=>splice(d.blocks.length,0,[{type:'p',text:''}]);
   $('up').onclick=()=>move(current,current-1);
@@ -447,7 +461,15 @@
   };
   for(const [key,label] of Object.entries(S.moods))$('mood').append(new Option(label,key));
   function modes(){
-    const other=S.isOther(d);
+    const other=S.isOther(d),notes=S.isNotes(d);
+    for(const [style,label] of Object.entries(S.noteStyles)){
+      const existing=$('blockType').querySelector('option[value="'+style+'"]');
+      if(notes&&!existing)$('blockType').append(new Option(label,style));
+      if(!notes&&existing)existing.remove();
+    }
+    set('sourceLabel',notes?'所读书目':'来源');
+    $('author').placeholder=notes?'多位作者，或逐一列出姓名':'按原作署名填写';
+    $('source').placeholder=notes?'请列出书名，在引文末尾注明出处':'刊物、网站或书名';
     $('studio').dataset.section=d.section;
     for(const b of $('sections').children){
       b.setAttribute('aria-pressed',String(b.dataset.section===d.section));
@@ -464,7 +486,10 @@
   };
   for(const k of controls)$(k).oninput=e=>{
     d[k]=e.target.value;resize(e.target);
-    if(k==='kind'){modes();rebuild();}else updateTop();
+    if(k==='kind'){
+      if(S.isNotes(d)&&d.mood==='river')d.mood=$('mood').value='book';
+      modes();rebuild();
+    }else updateTop();
     changed();
   };
   function begin(doc,modified=false){
@@ -530,7 +555,7 @@
       const selected='「'+sectionName(d.section)+'」《'+(writing?d.title:entry.title)+'》';
       const images=d.blocks.filter(image).length;
       const message=writing?
-        selected+'\n'+(S.isOther(d)?'原作者 '+d.author+' · '+$('kind').selectedOptions[0].text:'Coffee401 著')+' · '+$('count').textContent+
+        selected+'\n'+(S.isNotes(d)?'Coffee401 亲读 · 选摘 · 笔记':S.isOther(d)?'原作者 '+d.author+' · '+$('kind').selectedOptions[0].text:'Coffee401 著')+' · '+$('count').textContent+
         (S.isLink(d)?'\n仅发布原文链接和收录信息，隐藏的正文及图片留在本机。':images?'\n配图会连同高清原图公开，请确认图片中的个人信息及原图元数据可以公开。':'')+
         (S.isOther(d)&&!S.isLink(d)?'\n请确认文字和图片均可公开转载。':'')+'\n\n将提交到公开仓库 coffee401/essays。原始 Word 不会上传。':
         selected+'\n'+(withdraw?'将已发布版本另存为本机草稿，并从网站撤下。可用这份草稿恢复原网址。':'将从网站移除这篇文章，不另存撤回副本。')+'\n已有的本机草稿不会删除。公开仓库的历史提交仍可查看。';

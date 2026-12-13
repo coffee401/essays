@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const fields=['title','date','mood','description','series','part','author','translator','subtitle','source','note','original_url','kind'];
-  const moods={sun:'晴天长椅',river:'江面小船',flower:'花枝',night:'星夜',wind:'风里的树叶',lake:'湖边木屋',track:'操场跑道',sound:'耳机与声波',compass:'指南针',lens:'显微镜'};
+  const moods={sun:'晴天长椅',river:'江面小船',flower:'花枝',night:'星夜',wind:'风里的树叶',lake:'湖边木屋',track:'操场跑道',sound:'耳机与声波',compass:'指南针',lens:'显微镜',book:'书与落叶'};
   const safeSlug=s=>typeof s==='string' && /^[a-z0-9][a-z0-9-]{0,89}$/.test(s);
   const esc=s=>String(s??'').replace(/[&<>"'{}]/g,c=>'&#'+c.charCodeAt(0)+';');
   const plain=s=>esc(s).replace(/\r?\n/g,'<br>');
@@ -14,6 +14,8 @@
   };
   const isOther=d=>d.section==='tashan';
   const isLink=d=>isOther(d)&&d.kind==='link';
+  const isNotes=d=>isOther(d)&&d.kind==='notes';
+  const noteStyles=Object.freeze({'study-lead':'导语','study-ink':'原句引文','study-jot':'读后记','study-colophon':'落款'});
   const path=d=>(isOther(d)?'tashan/':'read/')+d.slug+'/';
   function header(raw){
     let body=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
@@ -44,7 +46,7 @@
     ensure(d&&['essays','tashan'].includes(d.section)&&safeSlug(d.slug)&&safeSlug(d.id),'无法辨认稿件或栏目。');
     ensure(Array.isArray(d.blocks)&&d.blocks.length<6000,'请检查正文格式或分篇导入。');
     for(const key of fields)ensure(d[key]==null||typeof d[key]==='string','请检查稿件信息。');
-    ensure(!d.kind||['link','full','excerpt'].includes(d.kind),'请选择收录方式。');
+    ensure(!d.kind||['link','full','excerpt','notes'].includes(d.kind),'请选择收录方式。');
     for(const b of d.blocks){
       ensure(b&&types.includes(b.type),'发现不支持的内容，请检查备份。');
       if(b.type==='image'||b.type==='chart'){
@@ -64,12 +66,17 @@
     ensure(d.date<=new Date(Date.now()+28800000).toISOString().slice(0,10),'请选择今天或更早的日期，未来的文章请先存为草稿。');
     ensure(d.title.length<=180&&Object.hasOwn(moods,d.mood),'请检查篇名长度和篇首插画。');
     if(isOther(d)){
-      ensure(d.author?.trim()&&d.source?.trim(),'请填写原作者及来源。');
+      ensure(d.author?.trim()&&d.source?.trim(),isNotes(d)?'请填写原作者及所读书目。':'请填写原作者及来源。');
       if(d.original_url||isLink(d))ensure(link(d.original_url),'请填写有效的 http 或 https 原文链接。');
     }
     ensure(isLink(d)||d.blocks.some(b=>b.text?.trim()||['image','table','chart'].includes(b.type)),'请填写正文。');
   }
   function textBlock(b){
+    if(b.type==='p'&&!b.ref&&typeof b.style==='string'&&Object.hasOwn(noteStyles,b.style)){
+      const credit=b.style==='study-ink'&&b.text.match(/\r?\n(——[^\r\n]+)$/);
+      const content=credit?plain(b.text.slice(0,credit.index))+'<br><cite>'+esc(credit[1])+'</cite>':plain(b.text);
+      return '<p class="'+b.style+'">'+content+'</p>';
+    }
     let s=plain(b.text);
     if(Array.isArray(b.math)){
       let pos=0;
@@ -138,7 +145,7 @@
     const yaml=v=>JSON.stringify(v).replace(/[\u007b\u0085\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
     return '---\n'+Object.entries(meta).map(([k,v])=>k+': '+(k==='date'?v:yaml(v))).join('\n')+'\nrender_with_liquid: false\n---\n';
   }
-  const api={fields,moods,safeSlug,esc,plain,link,isOther,isLink,path,header,lines,check,body,render,chartPath,front,summary};
+  const api={fields,moods,safeSlug,esc,plain,link,isOther,isLink,isNotes,noteStyles,path,header,lines,check,body,render,chartPath,front,summary};
   if(typeof module!=='undefined')module.exports=api;
   else root.Study=api;
 })(globalThis);

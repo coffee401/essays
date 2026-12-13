@@ -122,3 +122,39 @@
   .plate-zoom.enlarged{width:188%}
 }
 @media print{.ts-edition button,.chart-tools{display:none}.plate-view{display:none}}
+
+/* Reading notebooks: excerpts stay attached to their sources in a bookmark. */
+.tashan .notebook .notebook-credit{margin-top:.95rem;font:500 .98rem/2 var(--song);color:var(--ink);letter-spacing:.1em}
+.notebook .notebook-credit .penname{font:italic 1.42rem/1.55 Georgia,serif;color:var(--accent);margin:0;letter-spacing:.025em}
+.tashan .notebook .ts-subtitle{font:1.06rem/1.8 Georgia,var(--song);letter-spacing:.075em}
+.tashan .notebook .ts-publication{font-size:.79rem;margin-top:.44rem}
+.tashan .notebook .prose .study-lead{color:var(--muted);font:.86em/1.95 var(--serif-text);margin:.52em 0;letter-spacing:.04em;text-align:start}
+.tashan .notebook .prose h2{margin-top:3.3em;padding-top:1.35em;border-top:1px solid var(--rule);font-weight:560;letter-spacing:.085em}
+.tashan .notebook .prose h2:first-of-type{margin-top:1.65em;padding-top:0;border:0}
+.tashan .notebook .prose h3{margin:2em 0 .86em;letter-spacing:.085em;font-size:1.08em}
+.tashan .notebook .prose h2+h3{margin-top:1.3em}
+.tashan .notebook .prose p{margin:1.03em 0}
+.tashan .notebook .prose .study-ink{
+  color:var(--accent);font-family:var(--brush-text);font-size:1.18em;line-height:1.9;
+  letter-spacing:.052em;margin:1.15em 0 1.38em;text-align:start;
+  border-inline-start:2px solid var(--mark);padding:.15em .25em .15em 1.05em
+}
+.tashan .notebook .study-ink cite{display:inline-block;color:var(--muted);font:400 .72em/1.85 var(--serif-text);letter-spacing:.04em;vertical-align:middle}
+.notebook[data-face=sans] .prose .study-ink{font-family:var(--sans)}
+.tashan .notebook .prose .study-jot{font-size:.94em;letter-spacing:.032em;padding:.66em 1em;text-align:start;background-color:color-mix(in srgb,var(--wash) 53%,transparent)}
+.tashan .notebook .prose .study-jot{border-inline-start:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.tashan .notebook .prose .study-colophon{margin:2.6em 0 2em;text-align:end;letter-spacing:.085em;color:var(--accent);font:italic 1em/2 Georgia,var(--song)}
+.tashan .notebook .prose p.saved{background-color:color-mix(in srgb,var(--blush) 70%,transparent)}
+.tashan .notebook .prose.focused p:not(.current){color:var(--muted)}
+.notebook .reading-refs{border-block:1px solid var(--rule);margin:2rem 0;font:400 .92rem/1.85 var(--sans);color:var(--muted)}
+.notebook .reading-refs>summary{cursor:pointer;padding:1.08rem 0;letter-spacing:.08em;color:var(--accent)}
+.tashan .notebook .bibliography{margin:0 0 1.2rem}
+.tashan .notebook .bibliography p{margin:.55rem 0;font:400 .95rem/1.85 var(--song)}
+.tashan .notebook .bibliography a span{display:none}
+.tashan .notebook .bibliography a:after{content:' ↗';color:var(--accent);font-size:.83em}
+@media (max-width:480px){
+ .tashan .notebook .prose h2{font-size:1.18em;letter-spacing:.05em}
+ .tashan .notebook .prose .study-ink{padding-inline-start:.78em;font-size:1.1em}
+ .tashan .notebook .prose .study-jot{padding:.55em .8em}
+ .tashan .notebook .ts-subtitle{font-size:.96rem}
+}
