@@ -17,7 +17,7 @@
   <script>
   try { if (localStorage.getItem('essays-night') === '1') document.documentElement.dataset.theme='night' } catch(e) {}
   </script>
-  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v=2">
   <script src="{{ '/assets/site.js' | relative_url }}" defer></script>
 </head>
 <body{% if page.url == '/' %} class="home"{% endif %}>

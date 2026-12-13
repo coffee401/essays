@@ -23,7 +23,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.7 var(--s
 h1,h2,p,ul{margin:0;padding:0}
 h1,h2{font-weight:600;text-wrap:pretty}
 a{color:inherit;text-decoration:none}
-a,button{transition:color .2s ease}
+
 button,input{font:inherit;color:inherit}
 button{border:none;background:none;cursor:pointer;padding:0}
 button:disabled{opacity:.4;cursor:auto}
@@ -89,7 +89,7 @@ body:not(.home) .mast{border-bottom:1px solid var(--rule)}
 .details{margin-top:20px;justify-content:center;gap:20px}
 .details span{border-left:1px solid var(--rule);padding-left:20px;line-height:1}
 .prose{font-size:calc(1.1875rem + var(--adjust,0px));line-height:2.05;letter-spacing:.045em;overflow-wrap:anywhere;line-break:strict}
-.prose p{margin:1.26em 0;text-align:justify}
+.prose p{margin:1.26em 0;text-align:justify;text-wrap:pretty}
 .prose h2,.prose h3{margin:2em 0 1em;font-size:1.22em}
 .prose a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
 .prose img{max-width:100%;height:auto;margin:auto}
@@ -100,7 +100,7 @@ body:not(.home) .mast{border-bottom:1px solid var(--rule)}
 #larger{font-size:1.2rem}
 .reading-tools a{margin-right:auto}
 .turn{align-items:flex-start;margin:38px 0;gap:32px;letter-spacing:.035em;font-size:1.08rem}
-.turn a{max-width:48%;overflow-wrap:anywhere}
+.turn a{max-width:48%;overflow-wrap:anywhere;text-wrap:balance}
 .turn span{display:block;margin-bottom:9px}
 .turn .next{text-align:right;margin-left:auto}
 .about img{margin:0 auto 18px}

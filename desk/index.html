@@ -4,13 +4,25 @@ title: 整理文章
 robots: noindex
 permalink: /desk/
 ---
-<link rel="stylesheet" href="{{ '/assets/desk.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/desk.css' | relative_url }}?v=2">
 <div class="desk">
   <div class="desk-line">
     <h1>整理文章</h1>
     <a href="https://github.com/coffee401/essays/tree/main/_essays" target="_blank" rel="noopener noreferrer">在 GitHub 管理文章</a>
   </div>
   <p>在本机整理和预览文字，页面不会上传或自动保存稿件。离开前请下载留存。</p>
+  <details class="desk-catalog">
+    <summary>管理已发布的文章（{{ site.essays.size }}）</summary>
+    <p>点击篇名阅读。选择「编辑」后在 GitHub 修改原文并提交，原来的文章链接会保留。</p>
+    {% assign shelf = site.essays | sort: 'date' | reverse %}
+    {% for essay in shelf %}
+    <div class="desk-entry">
+      <a href="{{ essay.url | relative_url }}" target="_blank" rel="noopener">{{ essay.title | escape }}</a>
+      <small>{% if essay.sample %}样文 · {% endif %}{{ essay.date | date: '%Y.%m.%d' }}</small>
+      <a href="https://github.com/coffee401/essays/edit/main/{{ essay.path | escape }}" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 编辑《{{ essay.title | escape }}》">编辑</a>
+    </div>
+    {% endfor %}
+  </details>
   <noscript>请打开浏览器的 JavaScript 功能后再整理文章。</noscript>
   <form id="desk-form" autocomplete="off">
     <div class="desk-line desk-bar">
