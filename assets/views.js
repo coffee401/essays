@@ -24,6 +24,7 @@
 
   function display(slot, text, hint, action) {
     const value = slot.querySelector('.view-value');
+    slot.querySelector('.view-summary').hidden = false;
     value.textContent = text;
     const button = slot.querySelector('button');
     button.hidden = !action;
@@ -97,7 +98,10 @@
         }
         load(false);
       });
-      for (const slot of slots) display(slot, '未计入', reason, '查看次数');
+      for (const slot of slots) {
+        slot.querySelector('.view-summary').hidden = true;
+        slot.querySelector('button').hidden = false;
+      }
       return;
     }
     load(!privacy);
