@@ -19,6 +19,22 @@
   const birds = line('M22 29q4 -1 7 3q1 -5 6 -6m3 -6q3 0 5 3q1 -4 5 -5', ink, 1.2);
 
   const scenes = {
+    clock: ['清晨四点半的闹钟，轻点让它轻轻晃一晃', () =>
+      dot(108,26,13,rose) +
+      wash('M11 53Q24 42 34 44Q47 35 60 40L94 48Q111 38 122 43L143 53Z',blue) +
+      line('M11 55h28m5 0h9m45 0h28m6 0h7M19 63h17m4 0h68m5 0h18M50 67h18m13 0h16',ink,1.05) +
+      group('translate(1 5) scale(.87)',birds) +
+      line('M112 62q11 -10 20 -11m-10 5 1 -9',ink,1.15) +
+      leaf(121,56,3,sage)+leaf(126,54,75,sage)+
+      animate('ring',
+        line('M63 55l-5 8h5l4 -6M87 56l5 7h-5l-4 -6M61 23l-4 -6m32 6 4 -6M75 18v-6M72 12h6',ink,1.65) +
+        line('M51 24Q46 15 54 10Q62 5 68 13ZM82 13Q89 5 96 10Q104 15 99 24Z',ink,1.55,blue) +
+        line('M54 10l-1.5 -2.5M96 10l1.5 -2.5',ink,1.9) +
+        dot(75,38,22,ink)+dot(75,38,20.5,blue)+dot(75,38,18,red)+dot(75,38,17,paper)+
+        Array.from({length:12},(_,i)=>group('rotate('+i*30+' 75 38)',line('M75 23v'+(i%3?'1':'2.5'),ink,i%3?1:1.6))).join('') +
+        line('M75 51V38L81.7 44.7',ink,1.9)+line('M77 39L65 32','var(--mark,#b75d37)',1.2)+dot(75,38,2,red)) +
+      animate('spark',line('M44 19l-4 -1m8 -6 -4 -4m62 11 4 -1m-7 -6 4 -4',red,1.25))],
+
     book: ['摊开的书，轻点让树叶落在书页上', () =>
       dot(99,22,13,rose) +
       line('M14 63h34m5 0h72m5 0h7',ink,1.1) +

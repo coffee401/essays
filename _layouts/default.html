@@ -48,7 +48,7 @@
   <link rel="stylesheet" href="{{ '/assets/reader.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <link rel="stylesheet" href="{{ '/assets/study-media.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <script src="{{ '/assets/study-media.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
-  <link rel="stylesheet" href="{{ '/assets/vignette.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/vignette.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <script src="{{ '/assets/vignette.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   {% unless page.collection == 'tashan' and page.kind == 'link' %}<script src="{{ '/assets/reader.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>{% endunless %}
   {% if page.collection == 'tashan' %}

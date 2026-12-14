@@ -70,3 +70,13 @@ html[data-motion=off] .vignette[data-alt] :is(.v-fall,.v-shine,.v-spark,.v-sail,
   60%{transform:translate(12px,-11px);opacity:0}
   61%{transform:translateY(4px);opacity:0}
 }
+html:not([data-motion=off]) .vignette[data-playing] .v-ring{transform-origin:50% 96%;animation:v-ring 1.15s ease-in-out}
+html[data-motion=off] .vignette[data-alt] .v-ring{transform:rotate(6deg)}
+@keyframes v-ring{
+  0%,100%{transform:rotate(0)}
+  12%,36%{transform:rotate(-6deg)}
+  24%,48%{transform:rotate(6deg)}
+  60%{transform:rotate(-3deg)}
+  72%{transform:rotate(2deg)}
+  84%{transform:rotate(-1deg)}
+}

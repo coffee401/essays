@@ -16,7 +16,10 @@ layout: default
   {% unless forloop.first %}{% assign prior_i = forloop.index0 | minus: 1 %}{% assign prior = essays[prior_i] %}{% endunless %}
   {% assign following = essays[forloop.index] %}
 {% endif %}{% endfor %}
-<article class="paper entry{% if page.kind == 'notes' %} notebook{% endif %}">
+{% if page.collection == 'tashan' and content contains '<h3 class="question">' %}
+  {% assign has_questions = true %}
+{% endif %}
+<article class="paper entry{% if has_questions %} with-questions{% endif %}{% if page.kind == 'notes' %} notebook{% endif %}">
   <header class="piece-head">
     <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
     <h1{% if page.title contains '？先' %} class="compound"{% endif %}>{{ page.title | escape | replace: "？先", '？<br class="title-pause">先' }}</h1>
@@ -27,9 +30,14 @@ layout: default
     </span>
     {% endcapture %}
     {% if page.collection == 'tashan' %}
-    {% if page.subtitle %}<p class="ts-subtitle">{{ page.subtitle | escape }}</p>{% endif %}
+    {% if page.subtitle and page.source != '本站共创' %}<p class="ts-subtitle">{{ page.subtitle | escape }}</p>{% endif %}
     {% if page.kind == 'notes' %}
     <p class="ts-credits notebook-credit"><span><a href="{{ '/about/' | relative_url }}" rel="author"><bdi class="penname">{{ site.author | escape }}</bdi></a>　亲读 · 选摘 · 笔记</span></p>
+    {% elsif page.source == '本站共创' %}
+    <p class="ts-credits joint-credit">
+      {% assign first_author = page.author | split: ' 和 ' | first %}
+      {% if first_author == site.author %}<span><a href="{{ '/about/' | relative_url }}" rel="author"><bdi class="penname">{{ site.author | escape }}</bdi></a>{{ page.author | remove_first: site.author | escape }}</span>{% else %}<span>{{ page.author | escape }}</span>{% endif %}
+    </p>
     {% else %}
     <p class="ts-credits">
       <span>原作者 <bdi>{{ page.author | default: '未署名' | escape }}</bdi></span>
@@ -37,7 +45,7 @@ layout: default
     </p>
     {% endif %}
     <p class="ts-publication">
-      {% if page.source and page.source != '' and page.kind != 'notes' %}<span>来源 {{ page.source | escape }}</span>{% endif %}
+      {% if page.source and page.source != '' and page.source != '本站共创' and page.kind != 'notes' %}<span>来源 {{ page.source | escape }}</span>{% endif %}
       {{ publication }}
     </p>
     {% else %}
@@ -55,7 +63,12 @@ layout: default
       <p>{{ note | escape }}</p>
     </aside>
     {% endif %}
-    {% unless page.kind == 'notes' and original == '' %}
+    {% if has_questions %}
+    <nav class="question-route" aria-label="分篇阅读" hidden></nav>
+    <script defer src="{{ '/assets/questions.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+    {% endif %}
+    {% if page.kind == 'notes' or page.source == '本站共创' %}{% assign local_credit = true %}{% endif %}
+    {% unless local_credit and original == '' %}
     <div class="ts-edition">
       <a href="{{ directory }}">他山 · <bdi class="penname">{{ site.author | escape }}</bdi> 选读</a>
       <span>{% case page.kind %}{% when 'notes' %}读书笔记{% when 'link' %}原文链接{% when 'excerpt' %}原文摘录{% else %}全文收录{% endcase %}</span>

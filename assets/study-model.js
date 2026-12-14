@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const fields=['title','date','mood','description','series','part','author','translator','subtitle','source','note','original_url','kind'];
-  const moods={sun:'晴天长椅',river:'江面小船',flower:'花枝',night:'星夜',wind:'风里的树叶',lake:'湖边木屋',track:'操场跑道',sound:'耳机与声波',compass:'指南针',lens:'显微镜',book:'书与落叶'};
+  const moods={sun:'晴天长椅',river:'江面小船',flower:'花枝',night:'星夜',wind:'风里的树叶',lake:'湖边木屋',track:'操场跑道',sound:'耳机与声波',compass:'指南针',lens:'显微镜',book:'书与落叶',clock:'清晨的闹钟'};
   const safeSlug=s=>typeof s==='string' && /^[a-z0-9][a-z0-9-]{0,89}$/.test(s);
   const esc=s=>String(s??'').replace(/[&<>"'{}]/g,c=>'&#'+c.charCodeAt(0)+';');
   const plain=s=>esc(s).replace(/\r?\n/g,'<br>');
@@ -71,6 +71,23 @@
     }
     ensure(isLink(d)||d.blocks.some(b=>b.text?.trim()||['image','table','chart'].includes(b.type)),'请填写正文。');
   }
+  // Keep the two original links when a Chinese footnote accompanies a bibliography entry.
+  function annotatedSource(b){
+    const lines=b.text.split('\n');
+    const format=(line,index)=>{
+      const source=b.sources[index];
+      const at=source?.label ? line.indexOf(source.label) : -1;
+      if(at<0||typeof source.url!=='string'||!link(source.url))return plain(line);
+      let prefix=plain(line.slice(0,at));
+      if(index===1&&typeof b.journal==='string'&&b.journal){
+        const journal=esc(b.journal);
+        prefix=prefix.replace(journal,()=>'<i>'+journal+'</i>');
+      }
+      return prefix+'<a href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+
+        esc(source.label)+'</a>'+plain(line.slice(at+source.label.length));
+    };
+    return '<span class="ref-note">'+format(lines.shift(),0)+'</span><br><span lang="en" class="ref-source">'+format(lines.join('\n'),1)+'</span>';
+  }
   function textBlock(b){
     if(b.type==='p'&&!b.ref&&typeof b.style==='string'&&Object.hasOwn(noteStyles,b.style)){
       const credit=b.style==='study-ink'&&b.text.match(/\r?\n(——[^\r\n]+)$/);
@@ -91,14 +108,19 @@
     }
     const tag=b.type==='quote'?'blockquote':b.type;
     let attrs=b.type==='quote'?' class="study-quote"':'';
-    if(['maxim','term','ts-translation'].includes(b.style)&&tag==='p'){
+    if(['maxim','term','ts-translation','dialogue','ref-intro'].includes(b.style)&&tag==='p'){
       attrs=' class="'+b.style+'"';
       if(b.style==='term')s=s.replace(/^([^：]+：)/,'<strong>$1</strong>');
+    }
+    if((tag==='h3'&&b.style==='question')||(tag==='h2'&&b.style==='appendix')){
+      attrs=' class="'+b.style+'"';
+      s=s.replace(/^((?:问[一二三四五六七八九十百]+|附录)　)/,'<span>$1</span>');
     }
     if(b.ref && /^\d{1,3}$/.test(String(b.ref))&&tag==='p'){
       attrs=' id="ref-'+Number(b.ref)+'"';
       const ref=b.text.match(/^(.*?)(https?:\/\/\S+)$/);
-      if(ref&&link(ref[2]))s='<a href="'+esc(ref[2])+'" target="_blank" rel="noopener noreferrer">'+esc(ref[1].trimEnd())+'<span>'+esc(ref[2])+'</span></a>';
+      if(Array.isArray(b.sources)&&b.sources.length===2)s=annotatedSource(b);
+      else if(ref&&link(ref[2]))s='<a href="'+esc(ref[2])+'" target="_blank" rel="noopener noreferrer">'+esc(ref[1].trimEnd())+'<span>'+esc(ref[2])+'</span></a>';
     }else if(b.cite)s=s.replace(/\[(\d+(?:,\d+)*)\]/g,(_,list)=>'<sup class="ref">['+list.split(',').map(n=>'<a href="#ref-'+n+'" aria-label="参考文献 '+n+'">'+n+'</a>').join(',')+']</sup>');
     return '<'+tag+attrs+'>'+s+'</'+tag+'>';
   }

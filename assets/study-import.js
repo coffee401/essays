@@ -96,6 +96,13 @@ window.StudyImport=(()=>{
           if(n.className)b.style=n.className;
           if(n.querySelector('sup.ref'))b.cite=true;
           if(/^ref-\d+$/.test(n.id))b.ref=n.id.slice(4);
+          if(b.ref&&n.querySelector('.ref-note')&&n.querySelector('.ref-source')){
+            b.sources=['.ref-note a','.ref-source a'].map(selector=>{
+              const a=n.querySelector(selector);
+              return a?{label:a.textContent,url:a.getAttribute('href')}:null;
+            });
+            b.journal=n.querySelector('.ref-source i')?.textContent;
+          }
           d.blocks.push(b);
         }else if(n.matches('figure')){
           const img=n.querySelector('img');
