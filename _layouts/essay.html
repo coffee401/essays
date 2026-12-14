@@ -20,6 +20,12 @@ layout: default
   <header class="piece-head">
     <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
     <h1{% if page.title contains '？先' %} class="compound"{% endif %}>{{ page.title | escape | replace: "？先", '？<br class="title-pause">先' }}</h1>
+    {% capture publication %}
+    <span class="edition-date">
+      <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}{% if page.collection == 'tashan' %} 收录{% endif %}</time>
+      <span hidden data-views="page_pv">浏览 <bdi></bdi> 次</span>
+    </span>
+    {% endcapture %}
     {% if page.collection == 'tashan' %}
     {% if page.subtitle %}<p class="ts-subtitle">{{ page.subtitle | escape }}</p>{% endif %}
     {% if page.kind == 'notes' %}
@@ -32,12 +38,12 @@ layout: default
     {% endif %}
     <p class="ts-publication">
       {% if page.source and page.source != '' and page.kind != 'notes' %}<span>来源 {{ page.source | escape }}</span>{% endif %}
-      <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }} 收录</time>
+      {{ publication }}
     </p>
     {% else %}
     <div class="details">
       <a class="byline" rel="author" href="{{ '/about/' | relative_url }}">文<span aria-hidden="true">／</span><bdi class="penname">{{ site.author | escape }}</bdi></a>
-      <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time>
+      {{ publication }}
     </div>
     {% endif %}
   </header>

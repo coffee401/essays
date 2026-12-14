@@ -358,3 +358,23 @@ a:is(:hover,:focus-visible) .penname:after{transform:scaleX(1)}
   .mast.frame nav>a:last-of-type{justify-self:end}
   .mast.frame nav>a[aria-current]:after{bottom:.12em}
 }
+
+/* 浏览次数与日期同排，避免把数字放进正文和阅读工具栏。 */
+.edition-date,.end-imprint{display:inline-flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 1.1em}
+.edition-date time,[data-views]{white-space:nowrap}
+[data-views]{font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--muted)}
+[data-views] bdi{font:400 1.1em/1 Georgia,"Times New Roman",serif;font-variant-numeric:lining-nums tabular-nums}
+.end{column-gap:clamp(1rem,3vw,2.5em)}
+.end #motion{margin:0}
+.end-imprint{margin-right:auto}
+.end-imprint [data-views]{font-size:.9em}
+@media(max-width:685px){
+  .end{flex-wrap:wrap;row-gap:14px}
+  .end-imprint{flex:1 0 100%;justify-content:space-between}
+}
+@media(max-width:560px){
+  .entry .details:has(.edition-date){flex-direction:column;gap:.35rem}
+  .entry .details .edition-date:before{display:none}
+  .edition-date{column-gap:.8em}
+}
+@media print{[data-views]{display:none}}
