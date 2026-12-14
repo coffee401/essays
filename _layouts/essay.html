@@ -23,7 +23,7 @@ layout: default
     {% capture publication %}
     <span class="edition-date">
       <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}{% if page.collection == 'tashan' %} 收录{% endif %}</time>
-      <span hidden data-views="page_pv">浏览 <bdi></bdi> 次</span>
+      {% include views.html key="page_pv" label="浏览" %}
     </span>
     {% endcapture %}
     {% if page.collection == 'tashan' %}

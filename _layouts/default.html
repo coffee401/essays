@@ -85,12 +85,21 @@
   </header>
   <main id="main">{{ content }}</main>
   <footer class="end frame">
-    <span class="end-imprint"><span>{{ site.title }}</span><span hidden data-views="site_pv">全站浏览 <bdi></bdi> 次</span></span>
+    <span class="end-imprint"><span>{{ site.title }}</span>{% unless page.url == '/404.html' %}{% include views.html key="site_pv" label="全站浏览" %}{% endunless %}</span>
     <a href="{{ '/updates/' | relative_url }}">更新日志</a>
     <button id="motion" type="button">关闭动效</button>
     <a href="#top">回到页首</a>
   </footer>
   {% unless page.url == '/404.html' %}
+  <dialog id="views-help" aria-labelledby="views-title">
+    <h2 id="views-title">查看浏览次数</h2>
+    <p class="aside"><strong></strong>可以只查询公开的数字。查询时，计数服务 Vercount 会收到这页的固定网址和 IP 地址等网络信息。</p>
+    <form method="dialog">
+      <button value="cancel">取消</button>
+      <button value="read">只看这次</button>
+      <button value="tab">此标签页内显示</button>
+    </form>
+  </dialog>
   <script async src="{{ '/assets/views.js' | relative_url }}?v={{ site.time | date: '%s' }}" data-root="{{ '/' | absolute_url | escape }}"></script>
   {% endunless %}
   <div id="notice" role="status"></div>

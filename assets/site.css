@@ -377,4 +377,10 @@ a:is(:hover,:focus-visible) .penname:after{transform:scaleX(1)}
   .entry .details .edition-date:before{display:none}
   .edition-date{column-gap:.8em}
 }
-@media print{[data-views]{display:none}}
+[data-views] button{color:var(--accent);letter-spacing:inherit;text-decoration:underline;text-underline-offset:.28em;text-decoration-thickness:1px}
+#views-help{max-width:27rem}
+#views-help strong{display:block;font-weight:500;color:var(--ink);margin-bottom:.5rem}
+#views-help form{flex-wrap:wrap;gap:1em;font-size:.92rem}
+#views-help form button:not(:first-child){color:var(--accent)}
+@media(max-width:365px){.edition-date{row-gap:.2em}}
+@media print{[data-views],#views-help{display:none}}
