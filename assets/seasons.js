@@ -45,12 +45,50 @@
   const field = document.createElement('span');
   field.className = 'season-field';
   field.setAttribute('aria-hidden', 'true');
-  const print = document.createElement('span');
-  print.className = 'season-print';
-  print.setAttribute('aria-hidden', 'true');
+  const key = 'essays-season';
+  const readChoice = () => {
+    try {
+      const value = localStorage.getItem(key);
+      if (Object.hasOwn(prints, value)) return value;
+    } catch {}
+    return 'auto';
+  };
+  let choice = readChoice();
+  let timer;
+  const picker = document.createElement('div');
+  picker.className = 'season-picker';
+  picker.innerHTML = `
+    <button type="button" class="season-print" aria-controls="season-choices" aria-expanded="false"></button>
+    <div id="season-choices" role="group" aria-label="选择季节" hidden>
+      <button type="button" data-choice="auto" title="随当地月份切换">自动</button>
+      <button type="button" data-choice="spring">春</button>
+      <button type="button" data-choice="summer">夏</button>
+      <button type="button" data-choice="autumn">秋</button>
+      <button type="button" data-choice="winter">冬</button>
+    </div>`;
+  const print = picker.querySelector('.season-print');
+  const panel = picker.querySelector('#season-choices');
+  const options = [...panel.children];
+  footer?.append(picker);
 
   function changeSeason() {
-    const season = ['winter', 'spring', 'summer', 'autumn'][Math.floor((new Date().getMonth() + 1) / 3) % 4];
+    const now = new Date();
+    const month = now.getMonth();
+    const natural = ['winter', 'spring', 'summer', 'autumn'][Math.floor((month + 1) / 3) % 4];
+    const season = choice === 'auto' ? natural : choice;
+    clearTimeout(timer);
+    if (choice === 'auto' && !document.hidden) {
+      // Recheck at midnight even if the page stays open through a season change.
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      timer = setTimeout(changeSeason, midnight - now + 100);
+    }
+    const label = '切换季节，当前' + (choice === 'auto' ? '自动 · ' : '为') + prints[season][0] + '季';
+    print.setAttribute('aria-label', label);
+    print.title = label;
+    options[0].title = '随当地月份切换 · ' + prints[natural][0] + '季';
+    for (const option of options) option.setAttribute('aria-pressed', String(option.dataset.choice === choice));
+    // Choosing this month's season still changes the preference, even when the ink stays the same.
     if (root.dataset.season === season) return;
     root.dataset.season = season;
     if (footer) {
@@ -59,7 +97,6 @@
         <path fill="#ae4932" d="M96 16L111 15.5L112 32L96.5 32.5Z"/>
         <text x="104" y="28" text-anchor="middle" font-size="12" font-weight="600" fill="#fff6dd">${stamp}</text>
         </svg>`;
-      footer.append(print);
     }
     if (!view) return;
     const count = {spring: 7, summer: 8, autumn: 4, winter: 17}[season];
@@ -75,12 +112,58 @@
     }
     view.append(field);
   }
+  function setOpen(open, restore = false) {
+    panel.hidden = !open;
+    print.setAttribute('aria-expanded', String(open));
+    if (open) panel.querySelector('[aria-pressed="true"]').focus({preventScroll: true});
+    else if (restore) print.focus({preventScroll: true});
+  }
+  print.onclick = () => setOpen(panel.hidden);
+  for (const option of options) {
+    option.onclick = () => {
+      choice = option.dataset.choice;
+      try {
+        if (choice === 'auto') localStorage.removeItem(key);
+        else localStorage.setItem(key, choice);
+      } catch {
+        window.essay?.notify('这个浏览器无法保存偏好，季节只在当前页面生效');
+      }
+      changeSeason();
+      setOpen(false, true);
+    };
+  }
+  picker.addEventListener('keydown', e => {
+    if (panel.hidden) return;
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      setOpen(false, true);
+      return;
+    }
+    const i = options.indexOf(e.target);
+    if (i < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 :
+      (i + (e.key === 'ArrowLeft' ? -1 : 1) + options.length) % options.length;
+    options[next].focus({preventScroll: true});
+  });
+  function dismiss(e) {
+    if (!panel.hidden && !picker.contains(e.target)) setOpen(false);
+  }
+  document.addEventListener('pointerdown', dismiss);
+  document.addEventListener('focusin', dismiss);
+  function sync() {
+    choice = readChoice();
+    changeSeason();
+  }
+  addEventListener('storage', e => { if (e.key === key || e.key === null) sync(); });
+  addEventListener('pageshow', e => { if (e.persisted) sync(); });
   changeSeason();
   if (view && 'IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => field.classList.toggle('away', !entry.isIntersecting)).observe(view);
   }
   document.addEventListener('visibilitychange', () => {
     field.classList.toggle('dormant', document.hidden);
-    if (!document.hidden) changeSeason();
+    if (document.hidden) clearTimeout(timer);
+    else changeSeason();
   });
 })();

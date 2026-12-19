@@ -1,12 +1,39 @@
 /* 四时笺。A tiny seasonal ex libris sits on the footer rule, outside the text. */
 footer.end{position:relative}
-.season-print{
-  position:absolute;top:-1px;left:50%;transform:translate(-50%,-73%);
-  background:var(--paper);color:#645541;
-  width:clamp(106px,10vw,136px);padding-inline:10px;
-  pointer-events:none;user-select:none
+.season-picker{
+  position:absolute;top:-1px;left:50%;transform:translate(-50%,-67%);z-index:2;
+  background:var(--paper);user-select:none
 }
-.season-print svg{width:100%;height:auto}
+.season-print{
+  display:flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;
+  color:#645541;touch-action:manipulation
+}
+.season-print svg{width:clamp(86px,9vw,116px);height:auto}
+.season-print:after{
+  content:"";width:5px;height:5px;margin-top:4px;transform:rotate(225deg);
+  border-right:1px solid currentColor;border-bottom:1px solid currentColor;opacity:.64
+}
+.season-print[aria-expanded=true]:after{transform:rotate(45deg);margin-top:-2px}
+.season-print:is(:hover,[aria-expanded=true]):after{color:var(--accent);opacity:1}
+#season-choices{
+  position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;padding:4px 8px;white-space:nowrap;
+  background:var(--paper);border:1px solid var(--rule);box-shadow:0 4px 18px #3529180c;
+  font:500 1rem/1.6 var(--song);color:var(--ink)
+}
+#season-choices button{position:relative;width:clamp(38px,13.6vw,46px);min-height:44px}
+#season-choices button:first-child{width:62px;margin-right:6px;font:400 .86rem/1.7 var(--sans);letter-spacing:.04em}
+#season-choices button:first-child:before{content:"";position:absolute;right:-3px;top:14px;height:16px;width:1px;background:var(--rule)}
+#season-choices button[aria-pressed=true]{color:var(--accent)}
+#season-choices button[aria-pressed=true]:after{
+  content:"";position:absolute;bottom:4px;left:50%;width:1.12em;height:1px;transform:translateX(-50%);background:currentColor
+}
+#season-choices button:focus-visible{outline-offset:-3px}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=on] .season-print svg{animation:season-ink .38s ease-out}
+  [data-motion=on] #season-choices:not([hidden]){animation:season-ink .2s ease-out}
+}
+@keyframes season-ink{from{opacity:.25;translate:0 3px}}
 [data-theme=night] .season-print{color:#cdbb9d}
 [data-theme=night] .season-print svg{filter:brightness(1.13)}
 /* Only open landscapes share the weather outside the book. */
@@ -72,4 +99,4 @@ footer.end{position:relative}
   .season-field{left:0}
   [data-motion=on] .season-field i:nth-child(n+9){display:none}
 }
-@media print{.season-field,.season-print{display:none!important}}
+@media print{.season-field,.season-picker{display:none!important}}
