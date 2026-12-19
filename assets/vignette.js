@@ -19,6 +19,20 @@
   const birds = line('M22 29q4 -1 7 3q1 -5 6 -6m3 -6q3 0 5 3q1 -4 5 -5', ink, 1.2);
 
   const scenes = {
+    bridge: ['水上的石拱桥，轻点让小舟驶过桥下', () =>
+      dot(103,21,11,'color-mix(in srgb,var(--paper) 40%,var(--mark,#bf6041))') +
+      group('translate(9 -9)',birds) +
+      wash('M6 49Q24 36 35 38Q57 16 78 33Q94 40 118 29Q129 30 146 48L142 51H9Z',blue) +
+      line('M9 52h134M32 55h17m52 0h18',ink,1) +
+      line('M14 51Q35 44 49 34Q76 15 103 34Q116 44 138 51H100C97 23 55 23 52 51Z',ink,1.45,paper) +
+      line('M20 44C44 38 51 19 76 19S108 38 132 44M28 42v4m15 -12v5m12 -13v5m14 -11v5m14 -5v5m14 1v5m12 3v5m15 3v4',ink,1.15) +
+      line('M47 51Q48 44 52 40M105 51Q104 44 100 40M75 25v5M60 30l2 4m28 -4 -2 4',ink,1.08) +
+      animate('sail',animate('bob',
+        line('M49 53Q62 56 80 52L75 57H55Z',ink,1.25,red) +
+        line('M57 54q1 -13 12 0Z',ink,1.25,sage) +
+        line('M72 53l7 -8m-8 3 4 1',ink,1.1)+dot(72,46,1.6,ink))) +
+      animate('tide',line('M14 60h29m7 3h16m6 -3h27m5 4h14m-49 4h11m41 -9h13',red,1.1))],
+
     clock: ['清晨四点半的闹钟，轻点让它轻轻晃一晃', () =>
       dot(108,26,13,rose) +
       wash('M11 53Q24 42 34 44Q47 35 60 40L94 48Q111 38 122 43L143 53Z',blue) +

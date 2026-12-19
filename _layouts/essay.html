@@ -19,23 +19,30 @@ layout: default
 {% if page.collection == 'tashan' and content contains '<h3 class="question">' %}
   {% assign has_questions = true %}
 {% endif %}
-<article class="paper entry{% if has_questions %} with-questions{% endif %}{% if page.kind == 'notes' %} notebook{% endif %}">
+{% if has_questions and content contains '<h2 class="topic"' %}{% assign by_topic = true %}{% endif %}
+<article class="paper entry{% if by_topic %} by-topic{% endif %}{% if has_questions %} with-questions{% endif %}{% if page.kind == 'notes' %} notebook{% endif %}">
   <header class="piece-head">
     <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
     <h1{% if page.title contains '？先' %} class="compound"{% endif %}>{{ page.title | escape | replace: "？先", '？<br class="title-pause">先' }}</h1>
     {% capture publication %}
     <span class="edition-date">
+      {% if page.original_date %}
+      <time datetime="{{ page.original_date | date: '%Y-%m-%d' }}">原稿 {{ page.original_date | date: "%Y 年 %-m 月 %-d 日" }}</time>
+      {% else %}
       <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}{% if page.collection == 'tashan' %} 收录{% endif %}</time>
+      {% endif %}
       {% include views.html key="page_pv" label="浏览" %}
     </span>
     {% endcapture %}
     {% if page.collection == 'tashan' %}
-    {% if page.subtitle and page.source != '本站共创' %}<p class="ts-subtitle">{{ page.subtitle | escape }}</p>{% endif %}
+    {% if by_topic or page.source != '本站共创' %}
+      {% if page.subtitle %}<p class="ts-subtitle">{{ page.subtitle | escape }}</p>{% endif %}
+    {% endif %}
     {% if page.kind == 'notes' %}
     <p class="ts-credits notebook-credit"><span><a href="{{ '/about/' | relative_url }}" rel="author"><bdi class="penname">{{ site.author | escape }}</bdi></a>　亲读 · 选摘 · 笔记</span></p>
     {% elsif page.source == '本站共创' %}
     <p class="ts-credits joint-credit">
-      {% assign first_author = page.author | split: ' 和 ' | first %}
+      {% assign first_author = page.author | replace: ' × ', ' 和 ' | split: ' 和 ' | first %}
       {% if first_author == site.author %}<span><a href="{{ '/about/' | relative_url }}" rel="author"><bdi class="penname">{{ site.author | escape }}</bdi></a>{{ page.author | remove_first: site.author | escape }}</span>{% else %}<span>{{ page.author | escape }}</span>{% endif %}
     </p>
     {% else %}

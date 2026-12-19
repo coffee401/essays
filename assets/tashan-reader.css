@@ -212,3 +212,25 @@
   .tashan .with-questions .bibliography p{padding-left:1.88em}
 }
 @media print{.question-route,.back-to-text,.footnote-window{display:none}}
+
+/* Standalone interviews use their own section names in place of an appendix. */
+.tashan .by-topic .ts-subtitle{margin-top:.28em;font-size:1.02rem;letter-spacing:.09em}
+.tashan .by-topic .joint-credit{margin-top:.72rem}
+.tashan .by-topic .ts-publication{margin-top:.2rem;font-size:.8rem}
+.tashan .by-topic .piece-head{margin-bottom:1rem}
+.tashan .by-topic .question-route{margin-bottom:1rem}
+.tashan .by-topic .prose h2.topic{font-size:1.34em;line-height:1.65;letter-spacing:.045em;color:var(--ink);margin:2.9em 0 1.1em;text-wrap:balance}
+.tashan .by-topic .prose h2.topic:first-child{margin-top:0}
+.tashan .by-topic .prose h2.topic:after{display:none}
+.by-topic .topic span{display:block;color:var(--muted);font:400 .62em/1.8 var(--serif-text);letter-spacing:.07em;margin-bottom:.42em}
+.by-topic .topic i{font:italic 1.12em Georgia,serif;color:var(--mark);letter-spacing:.04em}
+.tashan .by-topic .prose h3.question{margin:1.72em 0 .4em;font-size:1.02em;line-height:1.88;font-weight:550;text-wrap:balance}
+.tashan .by-topic .prose .topic+.question{margin-top:0}
+.tashan .by-topic .prose .question+p{margin:.4em 0 0}
+.tashan .by-topic .prose .question+p:first-letter{color:inherit;font-weight:400}
+@media(max-width:540px){
+  .tashan .by-topic .question-route{margin-inline:calc(50% - 47vw);font-size:clamp(.78rem,3.6vw,.94rem);gap:.58em;letter-spacing:.02em;flex-wrap:wrap}
+  .by-topic .question-route a+a:before{margin-inline-end:.15em}
+  .tashan .by-topic .prose h2.topic{font-size:1.2em}
+  .tashan .by-topic .ts-subtitle{font-size:.95rem}
+}

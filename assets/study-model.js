@@ -1,8 +1,8 @@
 // Shared by the browser preview and by the local publisher. Never accept raw HTML from a draft.
 (function (root) {
   'use strict';
-  const fields=['title','date','mood','description','series','part','author','translator','subtitle','source','note','original_url','kind'];
-  const moods={sun:'晴天长椅',river:'江面小船',flower:'花枝',night:'星夜',wind:'风里的树叶',lake:'湖边木屋',track:'操场跑道',sound:'耳机与声波',compass:'指南针',lens:'显微镜',book:'书与落叶',clock:'清晨的闹钟'};
+  const fields=['title','date','mood','description','series','part','author','translator','subtitle','source','note','original_url','kind','original_date'];
+  const moods={sun:'晴天长椅',river:'江面小船',flower:'花枝',night:'星夜',wind:'风里的树叶',lake:'湖边木屋',track:'操场跑道',sound:'耳机与声波',compass:'指南针',lens:'显微镜',book:'书与落叶',clock:'清晨的闹钟',bridge:'桥下一叶舟'};
   const safeSlug=s=>typeof s==='string' && /^[a-z0-9][a-z0-9-]{0,89}$/.test(s);
   const esc=s=>String(s??'').replace(/[&<>"'{}]/g,c=>'&#'+c.charCodeAt(0)+';');
   const plain=s=>esc(s).replace(/\r?\n/g,'<br>');
@@ -112,6 +112,10 @@
       attrs=' class="'+b.style+'"';
       if(b.style==='term')s=s.replace(/^([^：]+：)/,'<strong>$1</strong>');
     }
+    if(tag==='h2'&&b.style==='topic'){
+      attrs=' class="topic"'+(b.shortTitle?' data-nav="'+esc(b.shortTitle)+'"':'');
+      s=s.replace(/^(\d{2}　)([^　]+　)/,'<span><i>$1</i>$2</span>');
+    }
     if((tag==='h3'&&b.style==='question')||(tag==='h2'&&b.style==='appendix')){
       attrs=' class="'+b.style+'"';
       s=s.replace(/^((?:问[一二三四五六七八九十百]+|附录)　)/,'<span>$1</span>');
@@ -159,6 +163,7 @@
     if(isOther(d)){
       meta.kind=d.kind||'full';
       for(const k of ['author','source','subtitle','translator','original_url','note'])if(d[k]?.trim())meta[k]=d[k].trim();
+      if(/^\d{4}-\d\d-\d\d$/.test(d.original_date)&&Number.isFinite(Date.parse(d.original_date)))meta.original_date=d.original_date;
       if(!isLink(d)&&d.blocks.some(b=>b.type==='chart'))meta.chart_set='game-theory';
     }else {
       meta.sample=false;

@@ -17,8 +17,13 @@
     nav.append(a);
   }
   const refs=text.querySelector('.bibliography');
-  part('正文',text.querySelector('p'));
-  part('理论问答',text.querySelector('.appendix, .question'),text.querySelectorAll('.question').length);
+  const topics=text.querySelectorAll('h2.topic');
+  if(topics.length){
+    for(const h of topics)part(h.dataset.nav||h.textContent,h);
+  }else{
+    part('正文',text.querySelector('p'));
+    part('理论问答',text.querySelector('.appendix, .question'),text.querySelectorAll('.question').length);
+  }
   if(refs)part('参考文献',[...text.querySelectorAll('h2')].find(h=>h.textContent==='参考文献')||refs.querySelector('p'),refs.querySelectorAll('p').length);
   nav.hidden=!nav.children.length;
 

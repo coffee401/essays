@@ -94,6 +94,7 @@ window.StudyImport=(()=>{
           const b={type:n.matches('blockquote')?'quote':n.localName,text};
           if(n.querySelector('span.math'))b.math=Array.from(n.querySelectorAll('span.math'),m=>m.textContent);
           if(n.className)b.style=n.className;
+          if(n.matches('h2.topic[data-nav]'))b.shortTitle=n.dataset.nav;
           if(n.querySelector('sup.ref'))b.cite=true;
           if(/^ref-\d+$/.test(n.id))b.ref=n.id.slice(4);
           if(b.ref&&n.querySelector('.ref-note')&&n.querySelector('.ref-source')){
