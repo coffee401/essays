@@ -21,7 +21,7 @@ function catalog(dir){
       if(!/^[a-z0-9][a-z0-9-]{0,89}\.(md|html)$/.test(name))continue;
       const key='_'+section+'/'+name;
       const raw=normalize(read(dir,key).toString('utf8'));
-      const {meta}=model.header(raw);
+      const {meta}=model.header(raw,{catalog:true});
       output.push({...meta,slug:name.split('.')[0],key,section,revision:hash(raw)});
     }
   }
@@ -36,6 +36,20 @@ function imageFile(data){
   ensure(match&&(ext!=='webp'||buf.toString('ascii',8,12)==='WEBP'),'图片内容与格式不符，请重新导入。');
   return {name:hash(buf).slice(0,32)+'.'+ext,buf};
 }
+// Adding a postscript alone must not convert an existing Markdown essay to HTML.
+function revisitOnly(dir,old,doc){
+  if(!old?.key.endsWith('.md')||old.section!=='essays')return;
+  const original=normalize(read(dir,old.key).toString('utf8'));
+  const {meta,body}=model.header(original);
+  if(!meta.revisits?.length&&!doc.revisits?.length)return;
+  const blocks=model.lines(body);
+  if(JSON.stringify(blocks)!==JSON.stringify(doc.blocks))return;
+  if(model.front({...meta,blocks,revisits:undefined})!==model.front({...doc,revisits:undefined}))return;
+  const end=original.indexOf('\n---\n');
+  if(end<0)return;
+  const preamble=original.slice(0,end+1).replace(/^revisits:.*\n/m,'');
+  return Buffer.from(preamble+model.revisitLine(doc)+original.slice(end+1));
+}
 function plan(dir,doc,action){
   const writing=action==='publish';
   ensure(['publish','withdraw','delete'].includes(action),'操作无效。');
@@ -47,8 +61,10 @@ function plan(dir,doc,action){
   if(writing)ensure(!all.some(x=>x.section===section&&x.slug!==slug&&x.title===doc.title.trim()),'本栏已有同名文章。请从目录打开原文修改，或另取篇名。');
   const files={},remove=[];
   const key='_'+section+'/'+slug+'.html',folder='assets/uploads/'+section+'/'+slug+'/';
-  if(old&&(!writing||old.key!==key))remove.push(old.key);
-  if(writing){
+  const revised=writing&&revisitOnly(dir,old,doc);
+  if(revised)files[old.key]=revised;
+  else if(old&&(!writing||old.key!==key))remove.push(old.key);
+  if(writing&&!revised){
     const save=data=>{
       const {name,buf}=imageFile(data),p=folder+name;
       files[p]=buf;
@@ -65,7 +81,7 @@ function plan(dir,doc,action){
     files[key]=Buffer.from(model.front(doc)+html+'\n');
   }
   // Only retire assets referenced by this version, inside this article's own managed folder.
-  if(old){
+  if(old&&!revised){
     const original=read(dir,old.key).toString();
     const links=new Set(original.match(/assets\/uploads\/(?:essays|tashan)\/[a-z0-9-]+\/[a-z0-9-]+\.(?:png|webp|jpg|avif|gif)/g)||[]);
     for(const p of links)if(p.startsWith(folder)&&!files[p]&&fs.existsSync(path.join(dir,p)))remove.push(p);

@@ -184,7 +184,7 @@
     clearTimeout(saveTimer);
     if(d&&d.updated)filter='drafts';
     d=null;gen++;dirty=false;
-    $('blocks').replaceChildren();resetPreview();
+    $('blocks').replaceChildren();$('revisit-list').replaceChildren();resetPreview();
     for(const k of controls)$(k).value='';
     show('masthead',true);show('overview',true);show('studio',false);
     $('query').value='';window.scrollTo(0,0);await refresh();
@@ -214,7 +214,7 @@
       if(d&&(d.title||d.revision||d.blocks.some(b=>b.type!=='p'||b.text))&&await ask('另开一份稿件？','导入会打开一份独立稿件，保留原来的文章和草稿。',['取消','继续导入'])!=='继续导入')return;
       set('veil','正在整理图文…');show('veil',true);
       let doc=await I.fromFile(f,d?.section||(filter==='tashan'?'tashan':'essays'));
-      if(!d&&!doc.revision&&!f.name.endsWith('.shufang')&&!doc.author&&!doc.source&&filter==='all'){
+      if(!d&&!doc.revisits?.length&&!doc.revision&&!f.name.endsWith('.shufang')&&!doc.author&&!doc.source&&filter==='all'){
         show('veil',false);
         const choice=await ask('放在哪一栏？',doc.title,['取消','他山','随笔']);
         if(!choice||choice==='取消')return;
@@ -232,7 +232,67 @@
   function resetPreview(){
     const page=sheet();
     page?.getElementById('holder')?.replaceChildren();
+    page?.querySelector('.revisits')?.replaceChildren();
   }
+  function previewRevisits(editing){
+    const doc=sheet(),section=doc?.querySelector('.revisits');
+    if(!d||!section)return;
+    section.hidden=S.isOther(d)||!d.revisits?.length;
+    const opened=new Set(Array.from(section.querySelectorAll('details[open]'),el=>+el.dataset.index));
+    section.replaceChildren();
+    if(section.hidden)return;
+    const notes=d.revisits.map((n,i)=>({...n,i})).sort((a,b)=>a.date.localeCompare(b.date));
+    for(const {date,text,i} of notes){
+      const row=doc.createElement('details');
+      row.className='revisit';row.dataset.index=i;
+      row.innerHTML='<summary><span>重读时</span><time></time></summary><div class="revisit-ink"><p></p><bdi class="penname">Coffee401</bdi></div>';
+      row.querySelector('time').dateTime=date;
+      txt(row.querySelector('time'),date.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1 年 $2 月 $3 日')||'待填写');
+      txt(row.querySelector('p'),text.trim()||'写下这次重读的感受…');
+      row.open=editing===i||opened.has(i);
+      section.append(row);
+    }
+    if(editing!==undefined){
+      const row=section.querySelector('[data-index="'+editing+'"]');
+      row?.scrollIntoView({block:'nearest'});
+    }
+  }
+  function revisitEditor(){
+    $('revisit-list').replaceChildren();
+    (d.revisits||[]).forEach((note,i)=>{
+      const row=document.createElement('div');
+      row.innerHTML='<div class="spread"><label>重读日期<input type="date"></label></div><textarea rows="2" placeholder="今天重读这篇随笔，想添几句话…"></textarea>';
+      const date=row.querySelector('input'),field=row.querySelector('textarea');
+      date.value=note.date;date.min=d.date;date.max=S.today();
+      field.value=note.text;
+      field.setAttribute('aria-label','第 '+(i+1)+' 段后记');
+      row.addEventListener('focusin',()=>previewRevisits(i));
+      date.oninput=()=>{note.date=date.value;previewRevisits(i);changed();};
+      field.oninput=()=>{
+        note.text=field.value;resize(field);changed();
+        // Leave the open sheet in place so the ink doesn't fade in on every keystroke.
+        const proofRow=sheet()?.querySelector('.revisit[data-index="'+i+'"]');
+        if(!proofRow){previewRevisits(i);return;}
+        txt(proofRow.querySelector('p'),note.text.trim()||'写下这次重读的感受…');
+        proofRow.open=true;proofRow.scrollIntoView({block:'nearest'});
+      };
+      row.firstElementChild.append(button('移除后记',async()=>{
+        if(note.text.trim()&&await ask('移除这段后记？',note.text.slice(0,100),['取消','移除'])!=='移除')return;
+        d.revisits.splice(i,1);
+        revisitEditor();previewRevisits();changed();
+        $('revisit-add').focus({preventScroll:true});
+      }));
+      $('revisit-list').append(row);
+      resize(field);
+    });
+  }
+  $('revisit-add').onclick=()=>{
+    if(!d||S.isOther(d))return;
+    (d.revisits||=[]).push({date:S.today(),text:''});
+    revisitEditor();changed();
+    const field=$('revisit-list').lastElementChild.querySelector('textarea');
+    field.focus();field.scrollIntoView({block:'nearest'});
+  };
   function updateTop(){
     const doc=sheet();
     if(!d||!doc?.getElementById('holder'))return;
@@ -271,7 +331,7 @@
   function previewAll(){
     const doc=sheet(),holder=doc?.getElementById('holder');
     if(!d||!holder)return;
-    updateTop();holder.replaceChildren();
+    updateTop();previewRevisits();holder.replaceChildren();
     if(!S.isLink(d))holder.append(...d.blocks.map(proofBlock));
     holder.onclick=e=>{
       e.preventDefault();
@@ -455,9 +515,11 @@
       const item=button(text,()=>popup.close(String(i)));item.className=b.type;
       el.append(item);
     });
+    if(!S.isOther(d))el.append(button('重读时 · 篇末',()=>popup.close('revisits')));
     if(!el.children.length)el.textContent='添加章标题、小标题或图片后，可以从这里跳转。';
     const s=await ask('章节与插图',el,['关闭']);
-    if(/^\d+$/.test(s))select(+s,true);
+    if(s==='revisits')$('revisit-add').focus();
+    else if(/^\d+$/.test(s))select(+s,true);
   };
   for(const [key,label] of Object.entries(S.moods))$('mood').append(new Option(label,key));
   function modes(){
@@ -475,17 +537,19 @@
       b.setAttribute('aria-pressed',String(b.dataset.section===d.section));
       b.disabled=!!d.revision&&b.dataset.section!==d.section;
     }
-    show('blurb',!other);show('credits',other);show('bodyEdit',!S.isLink(d));
+    show('revisit-edit',!other);show('blurb',!other);show('credits',other);show('bodyEdit',!S.isLink(d));
     set('dateLabel',other?'收录日期':'写作日期');
     show('manage',local&&!!d.revision);set('publish',!local?'如何发布':d.revision?'更新文章':'发布文章');
     sizes();updateTop();stats();
   }
   for(const b of $('sections').children)b.onclick=()=>{
     if(!d||d.revision||b.dataset.section===d.section)return;
+    if(d.revisits?.length)return toast('后记仅归入自己的随笔，请先备份并移除后记再移至他山。');
     d.section=b.dataset.section;modes();rebuild();changed();
   };
   for(const k of controls)$(k).oninput=e=>{
     d[k]=e.target.value;resize(e.target);
+    if(k==='date')for(const date of $('revisit-list').querySelectorAll('input'))date.min=d.date;
     if(k==='kind'){
       if(S.isNotes(d)&&d.mood==='river')d.mood=$('mood').value='book';
       modes();rebuild();
@@ -503,7 +567,7 @@
     set('state',d.revision?'正在修订':d.updated?'本机草稿':'新稿');
     const warn=Array.isArray(d.warnings)?d.warnings.join(' '):'';
     set('alert',warn);show('alert',!!warn);
-    modes();rebuild();
+    resetPreview();revisitEditor();modes();rebuild();
     $('editor').scrollTop=0;proof.contentWindow.scrollTo(0,0);window.scrollTo(0,0);
     if(modified){changed();toast('已导入 · '+$('count').textContent+'，请核对署名和图文。');}
   }
@@ -556,6 +620,7 @@
       const images=d.blocks.filter(image).length;
       const message=writing?
         selected+'\n'+(S.isNotes(d)?'Coffee401 亲读 · 选摘 · 笔记':S.isOther(d)?'原作者 '+d.author+' · '+$('kind').selectedOptions[0].text:'Coffee401 著')+' · '+$('count').textContent+
+        (d.revisits?.length?' · '+d.revisits.length+' 段后记':'')+
         (S.isLink(d)?'\n仅发布原文链接和收录信息，隐藏的正文及图片留在本机。':images?'\n配图会连同高清原图公开，请确认图片中的个人信息及原图元数据可以公开。':'')+
         (S.isOther(d)&&!S.isLink(d)?'\n请确认文字和图片均可公开转载。':'')+'\n\n将提交到公开仓库 coffee401/essays。原始 Word 不会上传。':
         selected+'\n'+(withdraw?'将已发布版本另存为本机草稿，并从网站撤下。可用这份草稿恢复原网址。':'将从网站移除这篇文章，不另存撤回副本。')+'\n已有的本机草稿不会删除。公开仓库的历史提交仍可查看。';

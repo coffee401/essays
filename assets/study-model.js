@@ -17,12 +17,18 @@
   const isNotes=d=>isOther(d)&&d.kind==='notes';
   const noteStyles=Object.freeze({'study-lead':'导语','study-ink':'原句引文','study-jot':'读后记','study-colophon':'落款'});
   const path=d=>(isOther(d)?'tashan/':'read/')+d.slug+'/';
-  function header(raw){
+  function header(raw,{catalog=false}={}){
     let body=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
     const match=body.match(/^---\n([\s\S]*?)\n---(?:\n|$)/),meta={};
     if(match){
       for(const line of match[1].split('\n')){
         const p=line.match(/^(\w+):\s*(.*)$/);
+        // A JSON array is valid YAML and keeps the text independent of the Markdown body.
+        if(!catalog&&p?.[1]==='revisits'){
+          try{meta.revisits=JSON.parse(p[2]);}
+          catch{throw Error('「重读时」的格式无法识别，请检查原稿。');}
+          continue;
+        }
         if(!p||!fields.includes(p[1]))continue;
         let v=p[2].trim();
         if(v.startsWith('"')){try{v=JSON.parse(v);}catch{}}
@@ -42,11 +48,17 @@
   }
   const types=['image','chart','table','h2','h3','p','quote'];
   const ensure=(ok,msg)=>{if(!ok)throw Error(msg);};
+  const validDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s);
+  const today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
   function check(d,final=false){
     ensure(d&&['essays','tashan'].includes(d.section)&&safeSlug(d.slug)&&safeSlug(d.id),'无法辨认稿件或栏目。');
     ensure(Array.isArray(d.blocks)&&d.blocks.length<6000,'请检查正文格式或分篇导入。');
     for(const key of fields)ensure(d[key]==null||typeof d[key]==='string','请检查稿件信息。');
     ensure(!d.kind||['link','full','excerpt','notes'].includes(d.kind),'请选择收录方式。');
+    if(d.revisits!==undefined){
+      ensure(Array.isArray(d.revisits)&&d.revisits.every(n=>n&&typeof n.date==='string'&&typeof n.text==='string'),'请检查「重读时」的日期和文字。');
+      ensure(!d.revisits.length||!isOther(d),'「重读时」只用于自己的随笔。');
+    }
     for(const b of d.blocks){
       ensure(b&&types.includes(b.type),'发现不支持的内容，请检查备份。');
       if(b.type==='image'||b.type==='chart'){
@@ -62,8 +74,13 @@
     }
     if(!final)return;
     ensure(d.title?.trim(),'请填写文章标题。');
-    ensure(/^\d{4}-\d\d-\d\d$/.test(d.date)&&!isNaN(Date.parse(d.date))&&new Date(d.date).toISOString().startsWith(d.date),'请检查日期。');
-    ensure(d.date<=new Date(Date.now()+28800000).toISOString().slice(0,10),'请选择今天或更早的日期，未来的文章请先存为草稿。');
+    ensure(validDate(d.date),'请检查日期。');
+    ensure(d.date<=today(),'请选择今天或更早的日期，未来的文章请先存为草稿。');
+    for(const [i,n] of (d.revisits||[]).entries()){
+      const label='第 '+(i+1)+' 段后记';
+      ensure(validDate(n.date)&&n.date>=d.date&&n.date<=today(),label+'的日期应在写作日与今天之间。');
+      ensure(n.text.trim(),'请填写或移除空白的'+label+'。');
+    }
     ensure(d.title.length<=180&&Object.hasOwn(moods,d.mood),'请检查篇名长度和篇首插画。');
     if(isOther(d)){
       ensure(d.author?.trim()&&d.source?.trim(),isNotes(d)?'请填写原作者及所读书目。':'请填写原作者及来源。');
@@ -158,6 +175,12 @@
   }
   const chartPath=b=>'assets/tashan/game-theory/fig-'+String(b.no).padStart(2,'0')+'.png';
   const summary=d=>(!isOther(d)&&d.description?.trim())||(isOther(d)&&d.subtitle?.trim())||(isOther(d)&&d.note?.trim().slice(0,68))||(!isLink(d)&&d.blocks.find(b=>b.type==='p'&&b.text.trim())?.text.trim().slice(0,68))||(isOther(d)&&d.source)||'';
+  const yaml=v=>JSON.stringify(v).replace(/[\u007b\u0085\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+  function revisitLine(d){
+    if(isOther(d)||!d.revisits?.length)return '';
+    const notes=d.revisits.map(n=>'{"date":'+yaml(n.date)+',"text":'+yaml(n.text.trim())+'}');
+    return 'revisits: ['+notes.join(',')+']\n';
+  }
   function front(d){
     const meta={title:d.title.trim(),date:d.date,mood:d.mood,description:summary(d)};
     if(isOther(d)){
@@ -169,10 +192,9 @@
       meta.sample=false;
       if(d.series){meta.series=d.series;meta.part=Number(d.part)||1;}
     }
-    const yaml=v=>JSON.stringify(v).replace(/[\u007b\u0085\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
-    return '---\n'+Object.entries(meta).map(([k,v])=>k+': '+(k==='date'?v:yaml(v))).join('\n')+'\nrender_with_liquid: false\n---\n';
+    return '---\n'+Object.entries(meta).map(([k,v])=>k+': '+(k==='date'?v:yaml(v))).join('\n')+'\n'+revisitLine(d)+'render_with_liquid: false\n---\n';
   }
-  const api={fields,moods,safeSlug,esc,plain,link,isOther,isLink,isNotes,noteStyles,path,header,lines,check,body,render,chartPath,front,summary};
+  const api={fields,moods,today,revisitLine,safeSlug,esc,plain,link,isOther,isLink,isNotes,noteStyles,path,header,lines,check,body,render,chartPath,front,summary};
   if(typeof module!=='undefined')module.exports=api;
   else root.Study=api;
 })(globalThis);

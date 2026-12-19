@@ -1,0 +1,31 @@
+/* An author's dated marginal note, separate from the original text and reading progress. */
+.revisits{margin:-1.75rem auto 2.8rem;max-width:36rem}
+.revisit{scroll-margin-top:5rem}
+.revisit+.revisit{border-top:1px solid var(--rule)}
+.revisit summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  gap:clamp(.65rem,2vw,1.15rem);min-height:3.5rem;color:var(--muted);
+  font:.86rem/1.8 var(--sans);letter-spacing:.035em
+}
+.revisit summary::-webkit-details-marker{display:none}
+.revisit summary span{font:1.06rem/1.75 var(--serif-text);letter-spacing:.14em;color:var(--ink)}
+.revisit summary::after{
+  content:"";width:.44rem;height:.44rem;border-right:1px solid currentColor;
+  border-bottom:1px solid currentColor;transform:translateY(-.12rem) rotate(45deg)
+}
+.revisit[open] summary::after{transform:translateY(.12rem) rotate(225deg)}
+.revisit summary:is(:hover,:focus-visible) span,.revisit[open] summary span{color:var(--accent)}
+.revisit-ink{padding:1.2rem 3% 1.85rem}
+.revisit-ink p{
+  white-space:pre-line;overflow-wrap:anywhere;text-align:justify;
+  font:calc(var(--body-size) - 1px + var(--adjust,0px))/2.15 var(--serif-text);
+  letter-spacing:.04em
+}
+.entry[data-face=kai] .revisit-ink p{font-family:var(--brush-text)}
+.entry[data-face=sans] .revisit-ink p{font-family:var(--sans)}
+.revisit-ink .penname{display:block;margin-top:1.45rem;text-align:right}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=on] .revisit summary::after{transition:transform .3s ease}
+  [data-motion=on] .revisit[open] .revisit-ink{animation:revisit-appear .48s ease-out}
+}
+@keyframes revisit-appear{from{opacity:0;transform:translateY(-5px)}}

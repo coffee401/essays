@@ -14,7 +14,7 @@
   }
   const paragraphs=[...block.querySelectorAll('p')].filter(p=>!refs?.contains(p));
   const title=document.querySelector('.piece-head h1').textContent;
-  const url=location.pathname;
+  const url=location.pathname.replace(/index\.html$/,'');
   const keyFor=p=>{
     let h=0; for (const c of p.textContent) h=(Math.imul(31,h)+c.codePointAt(0))|0;
     return 'p-'+(h>>>0).toString(36);
@@ -86,7 +86,7 @@
     entry.dataset.face=face;
     entry.dataset.measure=measure;
     if(focused)fitCat();
-    block.style.setProperty('--adjust',size+'px');
+    entry.style.setProperty('--adjust',size+'px');
     for(const input of panel.querySelectorAll('input')){
       input.checked=input.value===(input.name==='face'?face:measure);
     }
@@ -139,27 +139,131 @@
       notify('文章链接已复制');
     } catch(e) {if(e.name!=='AbortError')prompt('复制这篇随笔的链接',href);}
   };
+  // Read only the few positions needed to bracket a line. No stale height cache after reflow.
+  function firstAfter(nodes, line, edge){
+    let lo=0,hi=nodes.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>>1;
+      if(nodes[mid].getBoundingClientRect()[edge]<=line)lo=mid+1;
+      else hi=mid;
+    }
+    return lo;
+  }
   const heads=[...block.querySelectorAll('h2,h3')];
-  heads.forEach((h,i)=>{
-    h.id='section-'+(i+1);
+  heads.forEach((h,i)=>h.id='section-'+(i+1));
+  const chars=block.textContent.replace(/\s/g,'').length;
+  const long=chars>=4000||paragraphs.length>=90;
+  // For undivided prose, provide landmarks using the author's opening words.
+  // Do not add headings to the article or change the original paragraph IDs.
+  const landmarks=heads.slice();
+  if(long&&!heads.length&&paragraphs.length>1){
+    let next=0,total=0;
+    for(const p of paragraphs){
+      if(total>=next){landmarks.push(p);next=total+Math.max(1800,chars/40);}
+      total+=p.textContent.length;
+    }
+  }
+  const short=h=>h.dataset.nav||h.textContent.trim().replace(/\s+/g,' ');
+  const label=h=>h.matches('p')?short(h).slice(0,18)+'…':short(h);
+  const chapters=landmarks.filter(h=>h.matches('h2'));
+  const chaptersForRail=chapters.length>=2?chapters:landmarks;
+  const sectionList=$('outline').querySelector('.sections');
+  let rail, railList, activeSection=-1, railAt=-1;
+  function sectionLink(h,i,compact){
     const link=document.createElement('a');
     link.href='#'+h.id;
-    link.textContent=h.textContent;
+    link.textContent=compact?label(h):h.matches('p')?label(h):h.textContent;
     if(h.matches('h2'))link.classList.add('chapter-root');
-    link.onclick=()=>{$('outline').close();};
-    document.querySelector('.sections').append(link);
-  });
-  if(heads.length){
+    if(compact){
+      link.title=label(h);
+      // The printed chapter heading already carries its own number in some books.
+      if(!h.matches('p'))link.textContent=label(h).replace(/^(?:[一二三四五六七八九十百]+|[0-9]+)[、.．\s]+(?=\S)/,'');
+      link.dataset.number=String(i+1).padStart(2,'0');
+    }else link.onclick=()=>$('outline').close();
+    return link;
+  }
+  if(long){
+    entry.classList.add('long-read');
+    if(chaptersForRail.length>1){
+      rail=document.createElement('nav');
+      rail.className='chapter-rail';
+      rail.setAttribute('aria-label','长文分节');
+      const fold=document.createElement('button');
+      fold.type='button';fold.setAttribute('aria-controls','chapter-lines');
+      railList=document.createElement('div');railList.id='chapter-lines';
+      chaptersForRail.forEach((h,i)=>railList.append(sectionLink(h,i,true)));
+      function setRail(open){
+        railList.hidden=!open;
+        fold.setAttribute('aria-expanded',String(open));
+        fold.textContent=open?'收起小节':'展开小节';
+        if(open)reveal(railList,railAt);
+      }
+      setRail(storage.read('chapters')!=='closed');
+      fold.onclick=()=>{
+        setRail(railList.hidden);
+        storage.write('chapters',railList.hidden?'closed':'open');
+      };
+      rail.append(fold,railList);
+      ribbon.append(rail);
+    }
+  }
+  function reveal(list,i){
+    const link=list.children[i];
+    if(!link||!list.clientHeight)return;
+    if(link.offsetTop<list.scrollTop || link.offsetTop+link.offsetHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop=link.offsetTop-list.clientHeight*.36;
+  }
+  if(landmarks.length){
+    landmarks.forEach((h,i)=>sectionList.append(sectionLink(h,i,false)));
     $('chapters').hidden=false;
     $('chapters').onclick=()=>{
-      const here=heads.filter(h=>h.getBoundingClientRect().top<=innerHeight*.4).at(-1);
-      for(const link of $('outline').querySelectorAll('a')){
-        if(link.hash==='#'+here?.id)link.setAttribute('aria-current','location');
-        else link.removeAttribute('aria-current');
-      }
+      const here=firstAfter(landmarks,innerHeight*.4,'top')-1;
+      sectionList.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      sectionList.children[here]?.setAttribute('aria-current','location');
       $('outline').showModal();
+      sectionList.scrollTop=0;
+      reveal(sectionList,here);
     };
   }
+  function trackSection(line){
+    activeSection=firstAfter(landmarks,line,'top')-1;
+    if(!rail)return;
+    const next=chaptersForRail===landmarks?activeSection:firstAfter(chaptersForRail,line,'top')-1;
+    if(railAt===next)return;
+    railList.children[railAt]?.removeAttribute('aria-current');
+    railAt=next;
+    railList.children[next]?.setAttribute('aria-current','location');
+    if(!railList.hidden)reveal(railList,next);
+  }
+
+  const tools=document.createElement('div');
+  tools.className='reading-details';
+  if(long){
+    const time=document.createElement('span');
+    time.textContent='约 '+Math.ceil(chars/400)+' 分钟';
+    time.title='按每分钟约 400 字估算';
+    tools.append(time);
+  }
+  const pin=document.createElement('button'), resume=document.createElement('button');
+  pin.type=resume.type='button';
+  pin.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 2.6 5.2 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L1.6 8l5.8-.8Z"/></svg><span></span>';
+  pin.onclick=()=>window.essay.toggleFavorite({title,url});
+  tools.append(pin,resume);
+  entry.querySelector('.piece-head').append(tools);
+  function updateTools(){
+    const chosen=window.essay.favorite(url);
+    pin.setAttribute('aria-pressed',String(chosen));
+    pin.lastChild.textContent=chosen?'已收藏':'收藏';
+    const saved=window.essay.position(url);
+    resume.hidden=!saved || saved.pct===100;
+    resume.textContent='接着读'+(saved?.pct?' · '+saved.pct+'%':'');
+    resume.title=saved?.text||'上次读到的段落';
+  }
+  updateTools();
+  document.addEventListener('shelfchange',updateTools);
+  addEventListener('pageshow',updateTools);
+  resume.onclick=resumeReading;
+  document.addEventListener('resume-reading',resumeReading);
   const coda=entry.querySelector('.coda');
   if('IntersectionObserver' in window){
     const observer=new IntersectionObserver(items=>items.forEach(({target,isIntersecting})=>{
@@ -171,7 +275,8 @@
           {duration:520,easing:'cubic-bezier(.2,.6,.3,1)'});
       }else target.classList.add('arrived');
     }),{rootMargin:'0px 0px -12px'});
-    [...paragraphs,...heads,coda].forEach(p=>{
+    const arrivals=long?[...heads,coda]:[...paragraphs,...heads,coda];
+    arrivals.forEach(p=>{
       if(!p.matches('p') || p.getBoundingClientRect().top>innerHeight)observer.observe(p);
     });
   }
@@ -204,33 +309,44 @@
     pointed=p;
     pointed?.classList.add('pointed');
   }
-  let guideY;
+  let guideY, index=-1;
   function follow(p,layout=false){
     const changed=current!==p;
+    const show=p && (focused || (!p.classList.contains('saved') && (scrollY>20 || pointed)));
+    const movingInside=p && !pointed && p===reading && trackingTall;
+    let y;
+    if(show && (layout || changed || guideY===undefined || movingInside)){
+      const style=getComputedStyle(p), rect=p.getBoundingClientRect();
+      const half=parseFloat(style.lineHeight)/2;
+      const first=parseFloat(style.paddingTop)+half;
+      // The same paragraph can fill several screens. Keep the cat beside its visible lines.
+      const inset=movingInside?Math.max(first,Math.min(rect.height-half,innerHeight*.35-rect.top)):first;
+      y=rect.top-block.getBoundingClientRect().top+inset-4;
+    }
     if(changed){
       current?.classList.remove('current');
       current=p;
+      if(focused)accompany.wake();
       p?.classList.add('current');
     }
-    const show=p && (focused || (!p.classList.contains('saved') && (scrollY>20 || pointed)));
     guide.classList.toggle('shown',!!show);
-    if(layout || changed)guideY=undefined;
-    if(show && guideY===undefined){
-      const style=getComputedStyle(p);
-      guideY=p.offsetTop+parseFloat(style.paddingTop)+parseFloat(style.lineHeight)/2-4;
+    if(!show)guideY=undefined;
+    if(y!==undefined && y!==guideY){
+      guide.classList.toggle('instant',!!movingInside||guideY===undefined||Math.abs(y-guideY)>innerHeight);
+      guideY=y;
       guide.style.transform='translateY('+guideY+'px)';
     }
   }
   block.onclick=e=>{
     const p=e.target.closest('p');
-    if(!p || !panel.hidden || e.target.closest('a,button') || getSelection()?.toString())return;
+    if(!p || refs?.contains(p) || !panel.hidden || e.target.closest('a,button') || getSelection()?.toString())return;
     if(clipping){toggle(p);return;}
     point(pointed===p?null:p);
     progress();remember();
   };
   // Scroll and the slider share the same start and end positions.
   const bar=ribbon.querySelector('.rule i'),seek=$('seek'), rule=seek.parentElement;
-  let pending=false, saveTimer, distance=0, dragging=false;
+  let pending=false, saveTimer, distance=0, dragging=false, trackingTall=false;
   const percent=n=>{
     if($('percent').textContent===n+'%')return;
     $('percent').textContent=n+'%';
@@ -244,14 +360,18 @@
     const pct=distance?Math.min(100,Math.max(0,100*scrollY/distance)):100;
     const floating=ribbon.getBoundingClientRect().top<1;
     const line=innerHeight*.35+Math.max(0,useHeight-r.bottom);
-    reading=paragraphs.find(p=>p.getBoundingClientRect().bottom>line)||paragraphs.at(-1);
+    const i=Math.min(paragraphs.length-1,firstAfter(paragraphs,line,'bottom'));
+    reading=paragraphs[i];
+    if(layout||index!==i)trackingTall=reading?.getBoundingClientRect().height>innerHeight*.6;
+    index=i;
+    if(landmarks.length)trackSection(line);
+    follow(pointed||reading,layout);
     bar.style.width=pct+'%';
-    if(!dragging)seek.value=Math.round(pct);
-    seek.disabled=!distance;
-    seek.setAttribute('aria-valuetext',seek.value+'%');
+    if(!dragging && Number(seek.value)!==Math.round(pct))seek.value=Math.round(pct);
+    if(seek.disabled!==!distance)seek.disabled=!distance;
+    if(seek.getAttribute('aria-valuetext')!==seek.value+'%')seek.setAttribute('aria-valuetext',seek.value+'%');
     percent(seek.value);
     ribbon.classList.toggle('floating',floating);
-    follow(pointed||reading,layout);
   }
   seek.oninput=()=>{
     window.scrollTo({top:distance*Number(seek.value)/100,behavior:'instant'});
@@ -265,24 +385,67 @@
     };
     addEventListener('pointerup',end);addEventListener('pointercancel',end);
   });
-  const remember=()=>{
-    if(scrollY>=45 && reading)storage.write('last',JSON.stringify(record(pointed||reading,54)));
-  };
+  let dirty=false, saveFailed=false;
+  function remember(){
+    clearTimeout(saveTimer);
+    dirty=false;
+    if(pending)progress(false);
+    const p=pointed||reading;
+    if(!p||(!pointed && (scrollY<45 || block.getBoundingClientRect().top>innerHeight*.5)))return;
+    const rect=p.getBoundingClientRect();
+    const pct=distance && distance-scrollY>1?Math.min(99,Math.max(1,Math.round(100*scrollY/distance))):100;
+    const item=record(p,54);
+    item.pct=pct;
+    item.offset=pointed?0:Math.max(0,Math.min(1,(innerHeight*.35-rect.top)/Math.max(1,rect.height)));
+    if(activeSection>=0)item.chapter=label(landmarks[activeSection]).slice(0,46);
+    if(window.essay.remember(item))updateTools();
+    else if(!saveFailed){saveFailed=true;notify('这个浏览器暂时无法保存阅读进度');}
+  }
+  function flush(){if(dirty)remember();}
   addEventListener('scroll',()=>{
     if(pointed)point(null);
     if(!pending){pending=true;requestAnimationFrame(()=>progress(false));}
+    dirty=true;
     clearTimeout(saveTimer);saveTimer=setTimeout(remember,450);
   },{passive:true});
+  document.addEventListener('save-reading',flush);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
+  addEventListener('pagehide',flush);
   addEventListener('resize',progress);
   if('ResizeObserver' in window)new ResizeObserver(progress).observe(block);
   document.addEventListener('markchange',progress);
+  document.fonts?.addEventListener('loadingdone',progress);
   progress();
+  const glow=dest=>{
+    if(root.dataset.motion!=='off' && dest.animate)dest.animate([{background:'#dc993839'}, {background:'transparent'}],{duration:1700});
+  };
+  function resumeReading(){
+    const saved=window.essay.position(url);
+    if(!saved)return;
+    const p=$(saved.id);
+    if(p && block.contains(p)){
+      const rect=p.getBoundingClientRect();
+      const offset=Number.isFinite(saved.offset)?saved.offset:0;
+      const top=scrollY+rect.top+offset*rect.height-innerHeight*.35+1;
+      scrollTo({top:Math.max(0,top),behavior:'instant'});
+      glow(p);
+      if(focused)accompany.wake();
+    }else if(Number.isFinite(saved.pct)){
+      scrollTo({top:distance*saved.pct/100,behavior:'instant'});
+      notify('原段落有变动，已回到相近的进度');
+    }else notify('原段落有变动，请从小节中查找');
+  }
   const locate=()=>{
+    if(location.hash==='#resume'){
+      resumeReading();
+      history.replaceState(history.state,'',location.pathname+location.search);
+      return;
+    }
     const dest=$(location.hash.slice(1));
     if (dest && block.contains(dest)) {
       dest.scrollIntoView({block:'start',behavior:'instant'});
       if(dest.matches('p'))follow(dest);
-      if(root.dataset.motion!=='off' && dest.animate)dest.animate([{background:'#dc993839'}, {background:'transparent'}],{duration:1700});
+      glow(dest);
     }
   };
   addEventListener('load',locate);
@@ -298,24 +461,27 @@ function readingCompanion(cat, root){
   const ramp=(t,a,b)=>ease((t-a)/(b-a));
   const wave=(t,a,b,c,d)=>ramp(t,a,b)-ramp(t,c,d);
   const sin=Math.sin, pi=Math.PI;
-  function paint(t,s=-1,h=-1){
+  function paint(t,s=-1,h=-1,rest=0,stretch=0){
+   const season=root.dataset.season;
+   const winter=season==='winter', summer=season==='summer';
+   const doze=rest*(summer?1:winter ? .93:.78);
    const breathing=sin(t*pi/3.2), flutter=sin(t*pi/1.6);
-   const nod=-7*wave(s,0,.48,.58,1.05)+15*wave(s,.8,2.27,2.53,3.48);
-   const blink=Math.max((s>=0&&s<3.7?0:1)*wave(t%9.1,4.94,5.08,5.19,5.39),wave(s,.13,.37,.62,.87),wave(s,2.38,2.49,2.54,2.7));
-   const prick=-16*wave(h,0,.12,.12,.41)-18*wave(s,0,.16,.17,.53)-7*wave(s,.55,.65,.68,.85)-11*wave(t%13.1,7.2,7.35,7.37,7.66);
-   const curl=wave(t%6.4,3.3,4.65,4.65,6.28)*.48+wave(s,.32,1.1,1.18,2.5)+wave(s,2.25,2.65,2.68,3.35)*.24;
+   const nod=doze*13-stretch*8-7*wave(s,0,.48,.58,1.05)+15*wave(s,.8,2.27,2.53,3.48);
+   const blink=Math.max(doze,(s>=0&&s<3.7?0:1)*wave(t%9.1,4.94,5.08,5.19,5.39),wave(s,.13,.37,.62,.87),wave(s,2.38,2.49,2.54,2.7));
+   const prick=-doze*9-16*wave(h,0,.12,.12,.41)-18*wave(s,0,.16,.17,.53)-7*wave(s,.55,.65,.68,.85)-11*wave(t%13.1,7.2,7.35,7.37,7.66);
+   const curl=(winter ? .27 : .04)+stretch*.35+wave(t%6.4,3.3,4.65,4.65,6.28)*.48+wave(s,.32,1.1,1.18,2.5)+wave(s,2.25,2.65,2.68,3.35)*.24;
    // The tail tip moves freely while the base stays on the ground.
    const q=Math.min(1.2,curl), y=q*13, x=5*q;
    const d='M65 101C55 111 29 114 21 114C'+(10-x)+' '+(114-y*.18)+' '+(10-x)+' '+(110-y*.87)+' '+(14-x*.46)+' '+(107-y)+'C'+(17-x*.32)+' '+(103-y)+' '+(13-x*.2)+' '+(100-y)+' '+(8-x*.2)+' '+(103-y)+'C'+(-4-x*.8)+' '+(111-y*.82)+' '+(5-x)+' 125 26 124C44 124 68 120 77 115Q68 112 65 101Z';
    // The head leads the leaf down, then returns as it fades.
    const f=ramp(s,.49,2.46),back=ramp(s,2.69,3.56);
-   const lx=127+2*breathing+f*(1-back)*(-4+7*sin(4*pi*f));
-   const ly=5+1.7*flutter+105*f*(1-back)-9*wave(s,2.74,3.1,3.1,3.66);
+   const lx=127+(summer?6:2)*breathing+f*(1-back)*(-4+7*sin(4*pi*f));
+   const ly=5+(summer?5:1.7)*flutter+105*f*(1-back)-9*wave(s,2.74,3.1,3.1,3.66);
    const spin=40+10*flutter+f*(1-back)*59+30*sin(4*pi*f);
 
      set(p.torso,'d','M88 16C77 20 78 30 72 36Q70 39 68 45C'+(48-breathing*.9)+' 56 55 65 44 81Q37 97 49 111C56 122 87 119 96 115Q107 113 104 98C108 89 104 76 108 62Q'+(112+.85*breathing)+' 47 104 36L100 26Z');
      set(p.tail,'d',d);
-     transform(p.head,'translate(0 '+(-breathing*.42)+') rotate('+(nod+breathing*.68)+' 92 29)');
+     transform(p.head,'translate(0 '+(-breathing*.42+3*doze-stretch*2)+') rotate('+(nod+breathing*.68)+' 92 29)');
      transform(p['near-ear'],'rotate('+prick+' 88 18)');
      transform(p['far-ear'],'rotate('+(-prick*.36)+' 97 12)');
      transform(p.eye,'translate(104 20.8) scale(1 '+(1-blink*.99)+') translate(-104 -20.8)');
@@ -323,22 +489,36 @@ function readingCompanion(cat, root){
      const look=wave(s,.73,1.85,2.51,3.32);
      transform(p.pupil,'rotate('+(look*29)+' 104 20) translate('+(-look*.28)+' '+(look*.53)+')');
      transform(p.leaf,'translate('+lx+' '+ly+') rotate('+spin+')');
-     set(p.leaf,'opacity',1-wave(s,2.42,2.8,3.14,3.63));
+     set(p.leaf,'opacity',(1-doze*.76)*(summer ? .76+.24*flutter : 1)*(1-wave(s,2.42,2.8,3.14,3.63)));
   }
   let enabled=false, frame=0, timer, last=-100, began=-1e5, over=-1e5;
+  let visible=!('IntersectionObserver' in window), awake=0, waking=-1e5;
+  // Idle reading brings a little doze. Wake gently without restarting the loop.
+  const nap=()=>root.dataset.theme==='night'?25:42;
+  function wake(){
+    const now=performance.now();
+    if(now-awake>nap()*1000)waking=now;
+    awake=now;
+  }
   const still=()=>reduce.matches || root.dataset.motion==='off';
   function animate(now){
-    if(now-last>=30){paint(now/1000,(now-began)/1000,(now-over)/1000);last=now;}
+    const idle=(now-awake)/1000, since=(now-waking)/1000;
+    if(now-last>=(idle>nap()+3?100:32)){
+      const rest=Math.max(ramp(idle,nap(),nap()+2.6),1-ramp(since,0,.56));
+      paint(now/1000,(now-began)/1000,(now-over)/1000,rest,wave(since,.45,.84,1.04,1.6));
+      last=now;
+    }
     frame=requestAnimationFrame(animate);
   }
   function sync(){
     cancelAnimationFrame(frame);clearTimeout(timer);
-    if(!enabled || document.hidden)return;
+    if(!enabled || !visible || document.hidden)return;
     paint(0);
     if(!still())frame=requestAnimationFrame(animate);
   }
-  cat.onpointerenter=e=>{if(e.pointerType==='mouse')over=performance.now();};
+  cat.onpointerenter=e=>{if(e.pointerType==='mouse'){wake();over=performance.now();}};
   cat.onclick=()=>{
+    wake();
     const now=performance.now();
     if(still()){
       clearTimeout(timer);paint(0,.51);
@@ -348,5 +528,12 @@ function readingCompanion(cat, root){
   document.addEventListener('visibilitychange',sync);
   reduce.addEventListener('change',sync);
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-motion']});
-  return on=>{enabled=on;began=over=-1e5;sync();};
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(([e])=>{
+      visible=e.isIntersecting;sync();
+    }).observe(cat);
+  }
+  const show=on=>{enabled=on;awake=performance.now();waking=began=over=-1e5;sync();};
+  show.wake=wake;
+  return show;
 }

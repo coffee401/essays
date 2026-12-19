@@ -130,6 +130,20 @@ layout: default
   </dialog>
   <div class="prose">{{ content }}<span class="guide">{% include reading-cat.html %}</span></div>
   <div class="coda"><button aria-label="回到篇首" title="回到篇首" type="button"><img src="{{ '/assets/sun.svg' | relative_url }}" alt=""></button></div>
+  {% if page.collection == 'essays' and page.revisits and page.revisits.size > 0 %}
+  <section class="revisits" aria-label="重读时">
+    {% assign revisits = page.revisits | sort: 'date' %}
+    {% for revisit in revisits %}
+    <details class="revisit">
+      <summary><span>重读时</span><time datetime="{{ revisit.date | escape }}">{{ revisit.date | date: "%Y 年 %-m 月 %-d 日" }}</time></summary>
+      <div class="revisit-ink">
+        <p>{{ revisit.text | escape }}</p>
+        <bdi class="penname">{{ site.author | escape }}</bdi>
+      </div>
+    </details>
+    {% endfor %}
+  </section>
+  {% endif %}
   {% else %}
   <a class="ts-back" href="{{ directory }}">← 返回他山</a>
   {% endunless %}

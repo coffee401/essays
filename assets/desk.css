@@ -95,6 +95,15 @@ textarea:focus,select:focus,input:focus{outline:none;border-color:var(--accent)!
 .block :is(input,textarea,select){background:transparent}
 .block>input{width:100%;border:0}
 .block .line{margin-top:10px;color:var(--accent)}
+#revisit-edit{margin-top:32px;border-top:1px solid var(--rule);padding-top:14px}
+#revisit-label{font-size:18px;letter-spacing:.1em;font-weight:500}
+#revisit-add{color:var(--sea)}
+#revisit-list>div{margin-top:20px;scroll-margin-top:12px}
+#revisit-list label{margin:0}
+#revisit-list input{width:10rem}
+#revisit-list button{color:var(--muted);font-size:13px}
+#revisit-list button:hover{color:var(--accent)}
+#revisit-list textarea{margin-top:12px;font:17px/1.9 "Essay Song",var(--song);letter-spacing:.03em;border-bottom:1px solid var(--rule)}
 #editor footer{margin-top:30px;border-top:1px solid var(--rule);padding-top:18px}
 #popup{max-height:85dvh;line-height:1.9}
 #question{font-size:22px}

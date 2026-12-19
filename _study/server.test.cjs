@@ -136,6 +136,61 @@ test('新随笔只产生一个正文变更，草稿编号不写入文件，正�
   assert.deepEqual(catalog(f.dir),[]);
 });
 
+test('重读时用纯文字保存多段后记，日期独立于原稿，重开和移除不改正文',t=>{
+  const f=fixture(t);
+  const revisits=[
+    {date:'2024-04-12',text:'第一段。\n\n<em>再读</em>\n---\n{{ site.title }}'},
+    {date:'2024-03-10',text:'第二段 “未完” \\ "续"。',private:'草稿备注'}
+  ];
+  const doc=article({revisits});
+  const change=plan(f.dir,doc,'publish'),key='_essays/first.html';
+  const source=change.files[key].toString();
+  const {meta,body}=model.header(source);
+  assert.deepEqual(meta.revisits,revisits.map(({date,text})=>({date,text})));
+  assert.equal(meta.date,doc.date);
+  assert.equal(body,model.body(doc));
+  assert.ok(!source.includes('{{')&&!source.includes('草稿备注'));
+  f.write(key,source);
+  const [old]=catalog(f.dir);
+  assert.ok(!('revisits' in old));
+  const removed=plan(f.dir,{...doc,revision:old.revision,revisits:[]},'publish').files[key].toString();
+  assert.equal(removed,model.front(article())+body+'\n');
+});
+
+test('仅增改后记时保留 Markdown 原文、手写元数据、系列与原文件名',t=>{
+  const f=fixture(t),key='_essays/first.md';
+  const original=md('原稿').replace('mood: river','series: "湖畔"\r\npart: 2\r\ncustom: true\r\nmood: river')
+    .replace('旧稿。','## 小节一\r\n\r\n旧稿。  \r\n第二行。').replaceAll('\r\n','\n');
+  f.write(key,original);
+  for(const text of ['第一次重读。','第二次重读。','']){
+    const [entry]=catalog(f.dir);
+    const {meta,body}=model.header(fs.readFileSync(path.join(f.dir,key),'utf8'));
+    const doc=article({...meta,revision:entry.revision,blocks:model.lines(body),revisits:text?[{date:'2024-04-02',text}]:[]});
+    const change=plan(f.dir,doc,'publish');
+    assert.deepEqual(change.remove,[]);
+    assert.deepEqual(Object.keys(change.files),[key]);
+    const source=change.files[key].toString();
+    assert.equal(source.replace(/^revisits:.*\n/m,''),original);
+    assert.deepEqual(model.header(source).meta.revisits||[],doc.revisits);
+    f.write(key,source);
+  }
+});
+
+test('后记允许未完成的草稿，发布时检查栏目、真实日期和文字',t=>{
+  const f=fixture(t);
+  for(const date of ['2023-12-01','2024-02-31','2024-06-31','9999-12-31','']){
+    const d=article({revisits:[{date,text:'一行。'}]});
+    model.check(d);
+    assert.throws(()=>plan(f.dir,d,'publish'),/后记的日期/);
+  }
+  const empty=article({revisits:[{date:'2024-03-08',text:'  \n '}]});
+  model.check(empty);
+  assert.throws(()=>plan(f.dir,empty,'publish'),/空白/);
+  assert.throws(()=>model.check(reading({revisits:empty.revisits})),/只用于自己的随笔/);
+  for(const revisits of [{},null,[null],[{text:23,date:'1990-02-03'}]])assert.throws(()=>model.check(article({revisits})),/重读时/);
+  assert.throws(()=>model.header('---\nrevisits: {wrong}\n---\n旧稿。'),/重读时/);
+});
+
 test('图文、原图和缩略图同一批提交，按内容去重并保持相对地址',async t=>{
   const f=fixture(t),call=await f.start();
   const doc=reading({blocks:[image,{type:'p',text:'正文'},image]});

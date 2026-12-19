@@ -123,8 +123,14 @@ html:has(.paper.entry){scroll-padding-top:0}
 }
 .reading-cat svg{width:min(88%,47px);height:auto;overflow:visible;pointer-events:none}
 .reading-cat .line{fill:none;stroke:var(--brown)}
-.reading-cat .leaf path:first-child{stroke:var(--leaf);stroke-width:3.4}
-.reading-cat .leaf path:last-child{stroke-width:1.6}
+.reading-cat .leaf g{display:none}
+:root:not([data-season]) .reading-cat .autumn-token,
+[data-season=autumn] .reading-cat .autumn-token,
+[data-season=spring] .reading-cat .spring-token,
+[data-season=summer] .reading-cat .summer-token,
+[data-season=winter] .reading-cat .winter-token{display:inline}
+.reading-cat .winter-token{color:#728b99}
+[data-theme=night] .reading-cat .winter-token{color:#dbedf3}
 [data-theme=night] .reading-cat{--shade:#101111;--edge:#ac9479;--brown:#d8b98d;--leaf:#dc9064}
 [data-theme=night] .reading-cat .fur{filter:drop-shadow(0 0 1.8px #ffe1bc) drop-shadow(0 0 .65px #ffe2baab)}
 
@@ -172,3 +178,45 @@ html:has(.paper.entry){scroll-padding-top:0}
   .guide{display:none}
   .entry .prose p{color:black!important;background:none!important}
 }
+
+/* Reading information uses the same quiet line of type as the imprint. */
+.reading-details{
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 1.32em;
+  font:.82rem/1.65 var(--sans);letter-spacing:.055em;color:var(--muted);margin:.4rem auto -.55rem;
+}
+.reading-details button{display:inline-flex;align-items:center;gap:.35em;min-height:36px;letter-spacing:inherit}
+.reading-details svg{width:1.12em;height:1.12em;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round}
+.reading-details button[aria-pressed=true] svg{fill:currentColor}
+.reading-details button:is(:hover,[aria-pressed=true],:last-child){color:var(--accent)}
+.guide.instant{transition:none}
+#outline{overflow:hidden}
+#outline .sections{position:relative;max-height:calc(78dvh - 122px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#outline a{overflow-wrap:anywhere}
+#outline a[aria-current]:after{margin-left:.8rem}
+#outline a.chapter-root{font-weight:600}
+.chapter-rail{display:none}
+@media(min-width:1260px) and (min-height:550px){
+  .entry:not([data-measure=wide]) .ribbon.floating .chapter-rail{display:block}
+}
+@media(min-width:1460px) and (min-height:550px){
+  .entry[data-measure=wide] .ribbon.floating .chapter-rail{display:block}
+}
+.chapter-rail{
+  position:absolute;right:calc(100% + clamp(72px,6.5vw,122px));top:5.8rem;
+  width:min(12.6vw,218px);font:400 .88rem/1.75 var(--song);letter-spacing:.045em;
+}
+.chapter-rail button{font:.79rem/1.7 var(--sans);letter-spacing:.14em;display:flex;align-items:center;gap:1em}
+.chapter-rail button:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;rotate:45deg}
+.chapter-rail button[aria-expanded=true]:after{rotate:225deg}
+#chapter-lines{position:relative;overflow-y:auto;overscroll-behavior:contain;max-height:calc(100dvh - 13rem);scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+#chapter-lines a{
+  display:block;position:relative;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+  border-left:1px solid var(--rule);padding:.61em .4em .61em 1em;
+}
+#chapter-lines a:before{content:attr(data-number);margin-right:1em;font:italic .86rem Georgia,serif}
+#chapter-lines a[aria-current]{color:var(--accent);border-color:currentColor}
+#chapter-lines a:focus-visible{outline-offset:-2px}
+@media(max-width:400px){
+  .reading-details{gap:0 1em;font-size:.77rem}
+}
+@media print{.reading-details,.chapter-rail{display:none!important}}

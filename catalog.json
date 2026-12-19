@@ -1,0 +1,5 @@
+---
+layout: null
+---
+{% assign publications = site.essays | concat: site.tashan %}
+[{% for e in publications %}{{ e.url | relative_url | jsonify }}{% unless forloop.last %},{% endunless %}{% endfor %}]

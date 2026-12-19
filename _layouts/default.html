@@ -17,6 +17,7 @@
     {% assign summary = site.author | append: ' 的读书笔记精选。' | append: page.subtitle | append: '，亲自阅读、选摘并记录。' | append: page.source %}
   {% endif %}
   <meta charset="utf-8">
+  <style>@view-transition{navigation:auto}</style>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% if page.title and page.title != site.title %}{{ page.title | escape }} · {% endif %}{{ site.title }}</title>
   <meta name="author" content="{{ credit | escape }}">
@@ -42,9 +43,14 @@
   } catch(e) {}
   </script>
   <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <link rel="stylesheet" href="{{ '/assets/seasons.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script defer src="{{ '/assets/seasons.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script src="{{ '/assets/site.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   {% if mountains %}<link rel="stylesheet" href="{{ '/assets/tashan.css' | relative_url }}?v={{ site.time | date: '%s' }}">{% endif %}
   {% if page.collection == 'essays' or page.collection == 'tashan' %}
+  {% if page.collection == 'essays' and page.revisits and page.revisits.size > 0 %}
+  <link rel="stylesheet" href="{{ '/assets/revisit.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  {% endif %}
   <link rel="stylesheet" href="{{ '/assets/reader.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <link rel="stylesheet" href="{{ '/assets/study-media.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <script src="{{ '/assets/study-media.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
@@ -105,8 +111,13 @@
   <div id="notice" role="status"></div>
   <dialog id="book" aria-labelledby="book-label">
     <form method="dialog"><h2 id="book-label">我的书签</h2><button class="icon" aria-label="关闭书签"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M4 20 20 4"/></svg></button></form>
-    <p class="aside">摘下的段落和上次的阅读位置，只保存在这个浏览器里。</p>
+    <div class="book-tabs" role="group" aria-label="书签分类">
+      <button data-shelf="progress" aria-pressed="true">阅读进度</button>
+      <button data-shelf="marks" aria-pressed="false">摘录</button>
+      <button data-shelf="favorites" aria-pressed="false">收藏</button>
+    </div>
     <div id="book-list"></div>
+    <div class="book-foot"><p class="aside">只保存在这个浏览器里。</p><button id="book-export" type="button" title="下载阅读进度、摘录和收藏的文字稿">导出书签</button></div>
   </dialog>
   <dialog id="finder" aria-labelledby="find-label">
     <form method="dialog"><label id="find-label" for="term">搜索随笔与他山</label><button class="icon" aria-label="关闭搜索"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M4 20 20 4"/></svg></button></form>
@@ -114,6 +125,6 @@
     <p id="match-count" role="status"></p>
     <div id="results"></div>
   </dialog>
-  <script id="library" type="application/json" data-src="{{ '/library.json' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  <script id="library" data-catalog="{{ '/catalog.json' | relative_url }}?v={{ site.time | date: '%s' }}" type="application/json" data-src="{{ '/library.json' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>

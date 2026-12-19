@@ -2,7 +2,7 @@
 window.StudyImport=(()=>{
   const {check,lines,header,fields,moods,chartPath}=Study;
   const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
-  const today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
+  const today=Study.today;
   function empty(section){
     return {id:id(),slug:today()+'-'+id().slice(0,10),section,date:today(),kind:'full',mood:section==='essays'?'sun':'river',blocks:[{type:'p',text:''}]};
   }
@@ -48,6 +48,7 @@ window.StudyImport=(()=>{
       try{t=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}catch{throw Error('请将文本另存为 UTF-8。');}
       let {meta,body}=header(t);
       if(meta.kind||meta.author||meta.source)section='tashan';
+      else if(meta.revisits?.length)section='essays';
       if(!meta.title&&/^#\s/.test(body)){
         meta.title=body.split('\n')[0].slice(2).trim();body=body.slice(body.indexOf('\n')<0?body.length:body.indexOf('\n')+1);
       }
@@ -56,6 +57,7 @@ window.StudyImport=(()=>{
       if(/!\[.*?\]\(/.test(body))obj.warnings.push('Markdown 的外链图片保留为文字。请用「＋ 图片」插入本机原图。');
     }else throw Error('请导入 .docx、.txt、.md 或 .shufang 文件。');
     const d=empty(section);
+    if(obj.revisits!==undefined)d.revisits=obj.revisits;
     for(const k of fields)if(obj[k]&&typeof obj[k]==='string')d[k]=obj[k];
     if(section==='tashan'&&ext==='docx')d.date=today();
     d.title=d.title||file.name.replace(/\.[^.]+$/,'');

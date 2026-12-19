@@ -1,0 +1,75 @@
+/* 四时笺。A tiny seasonal ex libris sits on the footer rule, outside the text. */
+footer.end{position:relative}
+.season-print{
+  position:absolute;top:-1px;left:50%;transform:translate(-50%,-73%);
+  background:var(--paper);color:#645541;
+  width:clamp(106px,10vw,136px);padding-inline:10px;
+  pointer-events:none;user-select:none
+}
+.season-print svg{width:100%;height:auto}
+[data-theme=night] .season-print{color:#cdbb9d}
+[data-theme=night] .season-print svg{filter:brightness(1.13)}
+/* Only open landscapes share the weather outside the book. */
+.season-field{
+  display:none;position:absolute;inset:0 0 0 40%;z-index:2;
+  pointer-events:none;overflow:hidden;contain:strict
+}
+.ranges .season-field,
+.vista:is([data-current=lakeside],[data-current=ripples]) .season-field,
+:is([data-season=summer],[data-season=winter]) .vista[data-current=lanterns] .season-field{display:block}
+[data-season=spring] .season-field{background:radial-gradient(ellipse at top right,#f3ac9340,transparent 58%)}
+[data-season=summer] .season-field{background:radial-gradient(ellipse at bottom right,#78cdb72e,transparent 58%)}
+[data-season=autumn] .season-field{background:radial-gradient(ellipse at top right,#e79d3733,transparent 58%)}
+[data-season=winter] .season-field{background:radial-gradient(ellipse at top right,#cee4ed66,transparent 76%)}
+[data-theme=night] .season-field{opacity:.76}
+.season-field i{display:none;position:absolute;width:1em;height:100%;font-size:clamp(10px,1.15vw,15px)}
+.season-field i::before{content:"";display:block;width:1em;height:1em}
+[data-season=spring] .season-field i::before{
+  background:linear-gradient(120deg,#de756d,#f9b8bc 49%,#fff5d8);
+  clip-path:polygon(50% 100%,20% 68%,10% 40%,12% 18%,32% 8%,46% 25%,58% 5%,82% 10%,90% 38%,80% 65%)
+}
+[data-season=autumn] .season-field i::before{
+  background:linear-gradient(125deg,#f7cb54 20%,#d57623 74%);
+  clip-path:polygon(49% 100%,46% 77%,3% 46%,8% 26%,22% 17%,38% 13%,48% 35%,51% 10%,72% 9%,91% 23%,97% 46%,54% 76%)
+}
+[data-season=winter] .season-field i::before{
+  width:.33em;height:.33em;border-radius:50%;background:#fffdf3;box-shadow:0 0 .3em #fff
+}
+[data-season=winter] .season-field i:nth-child(5n)::before{width:.5em;height:.5em}
+[data-season=summer] .season-field i{height:1em}
+[data-season=summer] .season-field i::before{
+  width:.33em;height:.33em;border-radius:50%;background:#ffffdd;
+  box-shadow:0 0 .4em .13em #ffed80,0 0 1em .45em #ffe46966
+}
+.season-field i:nth-child(3n+2)::before{scale:.68}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=on] .season-field i{display:block;animation:season-drift linear infinite}
+  [data-motion=on][data-season=summer] .season-field i{animation-name:season-spark;animation-timing-function:ease-in-out}
+  [data-motion=on]:is([data-season=spring],[data-season=autumn]) .season-field i::before{animation:season-turn 5.4s ease-in-out infinite}
+  [data-motion=on] .season-field i:nth-child(even)::before{animation-delay:-2.4s;animation-duration:6.7s}
+  [data-motion=on] .season-field:is(.away,.dormant) i,
+  [data-motion=on] .season-field:is(.away,.dormant) i::before{animation-play-state:paused}
+}
+@keyframes season-drift{
+  0%{transform:translate(2em,-5%);opacity:0}
+  13%{opacity:.93}
+  33%{transform:translate(-1em,30%)}
+  59%{transform:translate(.55em,57%);opacity:.76}
+  90%,100%{transform:translate(-3em,96%);opacity:0}
+}
+@keyframes season-turn{
+  0%,100%{transform:rotate(-45deg) scaleX(.5)}
+  50%{transform:rotate(101deg)}
+}
+@keyframes season-spark{
+  0%,100%{transform:translate(0,.4em);opacity:0}
+  20%{transform:translate(-.9em,-.5em);opacity:1}
+  39%{opacity:.14}
+  57%{transform:translate(.6em,-1.55em);opacity:.95}
+  82%{transform:translate(1.5em,-.7em);opacity:0}
+}
+@media(max-width:740px){
+  .season-field{left:0}
+  [data-motion=on] .season-field i:nth-child(n+9){display:none}
+}
+@media print{.season-field,.season-print{display:none!important}}

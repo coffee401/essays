@@ -114,7 +114,8 @@ window.makeLandscape=function(canvas){
   const scenes={
     lakeside(t){
       water(615,203,121,77,t,gold);
-      drift(t,9,maple,665,1190);
+      const season=document.documentElement.dataset.season;
+      if(!season || season==='autumn')drift(t,9,maple,665,1190);
       glow(676,123,49,amber,.2+.07*sin(t));
     },
     noodles(t){
