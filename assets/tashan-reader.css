@@ -215,6 +215,13 @@
 
 /* Questions following a full translation. Use the same headings in the
    reading rail, the desk and the printed edition. */
+.tashan .with-questions .prose .appendix:has(+.appendix-credit){margin-bottom:.38em}
+.tashan .with-questions .prose .appendix+.appendix-credit{
+  margin:0 auto;text-align:center;color:var(--muted);
+  font:italic clamp(1rem,.92em,1.2rem)/1.6 Georgia,"Times New Roman",var(--song);
+  letter-spacing:.035em
+}
+.tashan .with-questions .prose .appendix-credit+h3.question{margin-top:2em}
 .tashan .with-questions .prose .appendix+.ref-intro{
   text-align:center;text-wrap:balance;line-height:1.9;margin:0 auto
 }

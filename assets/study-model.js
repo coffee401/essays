@@ -154,7 +154,7 @@
     }
     const tag=b.type==='quote'?'blockquote':b.type;
     let attrs=b.type==='quote'?' class="study-quote"':'';
-    if(['maxim','term','ts-translation','dialogue','ref-intro'].includes(b.style)&&tag==='p'){
+    if(['maxim','term','ts-translation','dialogue','ref-intro','appendix-credit'].includes(b.style)&&tag==='p'){
       attrs=' class="'+b.style+'"';
       if(b.style==='term')s=s.replace(/^([^：]+：)/,'<strong>$1</strong>');
     }

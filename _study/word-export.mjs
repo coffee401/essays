@@ -172,7 +172,8 @@ export async function wordFiles(d){
         formatted(new DOMParser().parseFromString(Study.render(b),'text/html').body,link,refs):run(b.text);
       if(b.style==='mistake')inner=run(++mistakes+'．')+inner;
       if(heading||b.ref)inner=bookmark(i+1,inner);
-      out.push(p(style,inner));
+      if(b.style==='appendix-credit')out.push(p('Small',run(b.text,'<w:i/>'),center+keep));
+      else out.push(p(style,inner,b.style==='appendix'&&blocks[i+1]?.style==='appendix-credit'?center:''));
     }
   }
   if(d.revisits?.length){

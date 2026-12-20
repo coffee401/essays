@@ -12,7 +12,7 @@
     const showReference=()=>{if(/^#ref-\d+$/.test(location.hash))fold.open=true;};
     showReference();addEventListener('hashchange',showReference);
   }
-  const paragraphs=[...block.querySelectorAll('p')].filter(p=>!refs?.contains(p));
+  const paragraphs=[...block.querySelectorAll('p')].filter(p=>!refs?.contains(p)&&!p.matches('.appendix-credit'));
   const title=document.querySelector('.piece-head h1').textContent;
   const url=location.pathname.replace(/index\.html$/,'');
   const keyFor=p=>{

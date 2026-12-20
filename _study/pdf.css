@@ -27,7 +27,9 @@ sup{font-size:8pt;line-height:0}
 strong{font-weight:bold}
 blockquote,.study-ink,.maxim{line-height:1.92;color:#285f56;border-left:.3mm solid #c4d0c4;padding-left:5mm;margin:3mm 5mm 4mm;white-space:pre-line}
 .study-ink,.study-jot,.study-colophon,.maxim,.bibliography p{break-inside:avoid}
-.study-ink,.term,.ref-intro{break-after:avoid}
+.study-ink,.term,.ref-intro,.appendix-credit{break-after:avoid}
+.appendix:has(+.appendix-credit){text-align:center;margin-bottom:1mm}
+.appendix-credit{text-align:center;font:italic 11pt/1.6 Georgia,Song,serif;color:#625e55}
 .study-jot,.bibliography,.study-colophon,.ts-translation{font-size:10.4pt;color:#625e55}
 .revisit{font-size:10pt}
 .afterword{white-space:pre-line}
