@@ -187,9 +187,9 @@
 .tashan .with-questions .prose .question~p{margin:1.02em auto}
 .with-questions .question+p:first-letter{color:var(--accent);font-weight:600}
 .tashan .with-questions .prose .ref-intro{font-size:.89em;color:var(--muted);text-align:start}
-.tashan .with-questions .bibliography{counter-reset:note;margin-top:1em}
-.tashan .with-questions .bibliography p{counter-increment:note;margin:0;padding:1.3em .45em 1.2em 2.25em;border-top:1px solid var(--rule);text-align:start;line-height:1.92;letter-spacing:.025em}
-.with-questions .bibliography .ref-note:before{content:counter(note,decimal-leading-zero);position:absolute;left:.12em;top:1.33em;font:italic 1em/1.85 Georgia,serif;color:var(--mark)}
+.tashan .with-questions .bibliography:not(.image-source){counter-reset:note;margin-top:1em}
+.tashan .with-questions .bibliography:not(.image-source) p{counter-increment:note;margin:0;padding:1.3em .45em 1.2em 2.25em;border-top:1px solid var(--rule);text-align:start;line-height:1.92;letter-spacing:.025em}
+.with-questions .bibliography:not(.image-source) .ref-note:before{content:counter(note,decimal-leading-zero);position:absolute;left:.12em;top:1.33em;font:italic 1em/1.85 Georgia,serif;color:var(--mark)}
 .with-questions .ref-source{display:block;font:400 .95em/1.62 Georgia,serif;color:var(--muted);margin-top:.5em;letter-spacing:.005em}
 .tashan .with-questions :is(.bibliography a,.ref-note a){color:var(--accent);text-decoration:underline;text-underline-offset:.23em;text-decoration-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .tashan .with-questions :is(.bibliography a,.ref-note a):hover{text-decoration-color:currentColor}
@@ -209,9 +209,29 @@
   .tashan .with-questions .prose .appendix{font-size:1.1em;letter-spacing:.045em}
   .tashan .with-questions .prose h3.question{font-size:1.08em}
   .tashan .with-questions .prose p.dialogue{padding-inline-start:.25em}
-  .tashan .with-questions .bibliography p{padding-left:1.88em}
+  .tashan .with-questions .bibliography:not(.image-source) p{padding-left:1.88em}
 }
 @media print{.question-route,.back-to-text,.footnote-window{display:none}}
+
+/* Questions following a full translation. Use the same headings in the
+   reading rail, the desk and the printed edition. */
+.tashan .with-questions .prose .appendix+.ref-intro{
+  text-align:center;text-wrap:balance;line-height:1.9;margin:0 auto
+}
+.tashan .with-questions .prose .appendix~h2[data-nav]{
+  color:var(--ink);font-weight:550;font-size:1.15em;letter-spacing:.05em;
+  margin:3.15em 0 1.4em;text-wrap:balance
+}
+.tashan .with-questions .prose .appendix+.ref-intro+h2{margin-top:2.2em}
+.tashan .with-questions .prose .appendix~h2[data-nav]+.question{margin-top:0}
+.tashan .with-questions .prose .appendix~h3.question{font-size:1.05em;text-wrap:balance}
+.with-questions .prose :is(.chapter-citation,.back-to-question){
+  color:var(--accent);text-underline-offset:.26em;
+  text-decoration-color:color-mix(in srgb,var(--accent) 38%,transparent)
+}
+.with-questions .prose :is(.chapter-citation,.back-to-question):hover{text-decoration-color:currentColor}
+.with-questions .prose .back-to-question{display:table;font:400 .86rem/2 var(--song);letter-spacing:.06em}
+@media print{.with-questions .prose .back-to-question{display:none}}
 
 /* Standalone interviews use their own section names in place of an appendix. */
 .tashan .by-topic .ts-subtitle{margin-top:.28em;font-size:1.02rem;letter-spacing:.09em}

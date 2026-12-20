@@ -3,26 +3,70 @@
   const entry=document.querySelector('.with-questions');
   if(!entry)return;
   const text=entry.querySelector('.prose'),nav=entry.querySelector('.question-route');
-  function part(label,target,count){
+  function part(label,target,count,unit='条'){
     if(!target?.id)return;
     const a=document.createElement('a');
     a.href='#'+target.id;
     a.textContent=label;
     if(count){
       const size=document.createElement('small');
-      a.setAttribute('aria-label',label+'，共 '+count+(label==='理论问答'?' 问':' 条'));
+      a.setAttribute('aria-label',label+'，共 '+count+' '+unit);
       size.textContent=count;
       a.append(size);
     }
     nav.append(a);
   }
-  const refs=text.querySelector('.bibliography');
+  const refs=text.querySelector('.bibliography:not(.image-source)');
+  // Match a cited short title to the live outline. The manuscript stays readable
+  // in print and in the study, even if a section is renamed or moved.
+  const appendix=text.querySelector('h2.appendix');
+  if(appendix){
+    const sections=new Map();
+    for(const heading of text.querySelectorAll('h2')){
+      if(heading===appendix)break;
+      if(heading.dataset.nav)sections.set(heading.dataset.nav,heading);
+    }
+    const back=document.createElement('a');
+    back.className='back-to-question';
+    let question;
+    for(const item of text.querySelectorAll('.appendix ~ :is(.question,p)')){
+      if(item.matches('.question')){question=item;continue;}
+      if(!question)continue;
+      const origin=question;
+      for(const node of [...item.childNodes]){
+        if(node.nodeType!==Node.TEXT_NODE)continue;
+        const parts=node.data.split(/(「[^「」]+」)/);
+        if(parts.length===1)continue;
+        node.replaceWith(...parts.map((s,i)=>{
+          const target=i%2 && sections.get(s.slice(1,-1));
+          if(!target?.id)return s;
+          const a=document.createElement('a');
+          a.className='chapter-citation';
+          a.href='#'+target.id;
+          a.textContent=s;
+          a.title='回看原文 · '+target.textContent;
+          a.addEventListener('click',e=>{
+            if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+            back.href='#'+origin.id;
+            back.textContent='回到'+(origin.querySelector('span')?.textContent.trim()||'读后问答')+' ↩';
+            target.after(back);
+          });
+          return a;
+        }));
+      }
+    }
+    addEventListener('hashchange',()=>{
+      if(back.isConnected && location.hash!=='#'+back.previousElementSibling.id)back.remove();
+    });
+  }
+
   const topics=text.querySelectorAll('h2.topic');
   if(topics.length){
     for(const h of topics)part(h.dataset.nav||h.textContent,h);
   }else{
     part('正文',text.querySelector('p'));
-    part('理论问答',text.querySelector('.appendix, .question'),text.querySelectorAll('.question').length);
+    const label=appendix?.lastChild?.textContent.trim()==='读后问答'?'读后问答':'理论问答';
+    part(label,appendix||text.querySelector('.question'),text.querySelectorAll('.question').length,'问');
   }
   if(refs)part('参考文献',[...text.querySelectorAll('h2')].find(h=>h.textContent==='参考文献')||refs.querySelector('p'),refs.querySelectorAll('p').length);
   nav.hidden=!nav.children.length;
