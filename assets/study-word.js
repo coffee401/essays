@@ -238,7 +238,8 @@
         if (size>1200000 || out.length>20000) limit();
         let type='p';
         if (level==='0'||/^(heading1|标题1)$/.test(styleName)) type='h2';
-        else if (/^[1-8]$/.test(level)||/^(?:heading|标题)[2-9]$/.test(styleName)) type='h3';
+        else if (level==='1'||/^(?:heading|标题)2$/.test(styleName)) type='h3';
+        else if (/^[2-8]$/.test(level)||/^(?:heading|标题)[3-9]$/.test(styleName)) type='h4';
         else if (/^(?:intensequote|quote|引用|强调引用)$/.test(styleName)) type='quote';
         else if (/^(?:（[一二三四五六七八九十]+）|[一二三四五六七八九十]+、)[^\n]{1,35}$/.test(value)) type='h2';
         const caption=/caption|题注|图注/.test(styleName) || (center && info.italic)

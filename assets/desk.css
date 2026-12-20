@@ -98,6 +98,7 @@ textarea:focus,select:focus,input:focus{outline:none;border-color:var(--accent)!
 .block>textarea{font:17px/1.9 "Essay Song",var(--song);letter-spacing:.03em}
 .h2>textarea,.h3>textarea{font-size:20px;font-weight:600}
 .h3>textarea{font-size:18px}
+.h4>textarea{font-size:17px;font-weight:600}
 .quote>textarea{font-family:"Essay Kai",var(--song);color:var(--sea)}
 .block:is(.image,.chart){background:var(--soft);padding:16px;margin:13px 0}
 .block img{max-width:100%;max-height:220px;margin:12px auto}
@@ -122,6 +123,7 @@ textarea:focus,select:focus,input:focus{outline:none;border-color:var(--accent)!
 #outlineList{max-height:50vh;overflow:auto}
 #outlineList button{display:block;text-align:left;font-size:16px}
 #outlineList button:not(.h2){padding-left:1.3em;font-size:14px;color:var(--muted)}
+#outlineList button.h4{padding-left:2.6em}
 #outlineList .image,#outlineList .chart{color:var(--accent)!important}
 #veil,#toast{position:fixed;z-index:9}
 #veil{inset:0;display:grid;place-items:center;font:26px var(--song);background:color-mix(in srgb,var(--paper) 92%,transparent)}

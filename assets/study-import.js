@@ -115,11 +115,11 @@ window.StudyImport=(()=>{
       });
       for(const n of dom.body.children){
         const text=n.textContent;
-        if(n.matches('p,h2,h3,blockquote')){
+        if(n.matches('p,h2,h3,h4,blockquote')){
           const b={type:n.matches('blockquote')?'quote':n.localName,text};
           if(n.querySelector('span.math'))b.math=Array.from(n.querySelectorAll('span.math'),m=>m.textContent);
           if(n.className)b.style=n.className;
-          if(n.matches('h2[data-nav]'))b.shortTitle=n.dataset.nav;
+          if(n.matches('h2[data-nav],h3[data-nav]'))b.shortTitle=n.dataset.nav;
           if(n.matches('p:not(.term)')&&n.querySelector('strong')&&!n.querySelector('.ref-note'))
             b.emphasis=Array.from(n.querySelectorAll('strong'),x=>x.textContent).filter(Boolean);
           if(n.dataset.imageSource)b.imageSource=true;
@@ -161,7 +161,7 @@ window.StudyImport=(()=>{
     const body=Study.isLink(d)?'':d.blocks.map(b=>{
       if(b.type==='image'||b.type==='chart')return '［插图］'+(b.caption||b.alt);
       if(b.type==='table')return b.rows.map(r=>r.join(' ｜ ')).join('  \n');
-      return ({h2:'## ',h3:'### ',quote:'> '}[b.type]||'')+b.text.replace(/[&<>{}\[\]*_~\x60\\$!|^]/g,c=>'&#'+c.charCodeAt(0)+';').replace(/\n/g,'  \n');
+      return ({h2:'## ',h3:'### ',h4:'#### ',quote:'> '}[b.type]||'')+b.text.replace(/[&<>{}\[\]*_~\x60\\$!|^]/g,c=>'&#'+c.charCodeAt(0)+';').replace(/\n/g,'  \n');
     }).join('\n\n');
     download(d.slug+'.md',Study.front(d)+'\n'+body+'\n','text/markdown;charset=utf-8');
   }

@@ -149,7 +149,7 @@
     }
     return lo;
   }
-  const heads=[...block.querySelectorAll('h2,h3')];
+  const heads=[...block.querySelectorAll('h2,h3,h4')];
   heads.forEach((h,i)=>h.id='section-'+(i+1));
   const chars=block.textContent.replace(/\s/g,'').length;
   const long=chars>=4000||paragraphs.length>=90;
@@ -165,7 +165,9 @@
   }
   const short=h=>h.dataset.nav||h.textContent.trim().replace(/\s+/g,' ');
   const label=h=>h.matches('p')?short(h).slice(0,18)+'…':short(h);
-  const chapters=landmarks.filter(h=>h.matches('h2'));
+  // Group titles belong to the appendix. Keep its questions in the full outline.
+  const groups=new Set(block.querySelectorAll('h2.appendix ~ h3[data-nav]'));
+  const chapters=landmarks.filter(h=>h.matches('h2')||groups.has(h));
   const chaptersForRail=chapters.length>=2?chapters:landmarks;
   const sectionList=$('outline').querySelector('.sections');
   let rail, railList, activeSection=-1, railAt=-1;
@@ -174,11 +176,16 @@
     link.href='#'+h.id;
     link.textContent=compact?label(h):h.matches('p')?label(h):h.textContent;
     if(h.matches('h2'))link.classList.add('chapter-root');
+    const appendix=groups.size && h.matches('h2.appendix');
+    if(appendix)link.classList.add('appendix-link');
+    if(groups.has(h))link.classList.add('appendix-group');
+    if(h.matches('h4'))link.classList.add('chapter-detail');
     if(compact){
       link.title=label(h);
       // The printed chapter heading already carries its own number in some books.
       if(!h.matches('p'))link.textContent=label(h).replace(/^(?:[一二三四五六七八九十百]+|[0-9]+)[、.．\s]+(?=\S)/,'');
-      link.dataset.number=String(i+1).padStart(2,'0');
+      if(groups.has(h))link.setAttribute('aria-label','附录 · '+label(h));
+      else if(!appendix)link.dataset.number=String(i+1).padStart(2,'0');
     }else link.onclick=()=>$('outline').close();
     return link;
   }

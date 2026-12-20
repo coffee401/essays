@@ -45,13 +45,13 @@
     return {meta,body};
   }
   function lines(raw){
-    return raw.split(/\n\s*\n/).flatMap(para=>para.split(/\n(?=#{1,3}\s)/)).filter(s=>s.trim()).map(s=>{
-      const match=s.trim().match(/^(#{1,3}|>)\s+([\s\S]*)/);
+    return raw.split(/\n\s*\n/).flatMap(para=>para.split(/\n(?=#{1,4}\s)/)).filter(s=>s.trim()).map(s=>{
+      const match=s.trim().match(/^(#{1,4}|>)\s+([\s\S]*)/);
       const text=(match?match[2]:s.trim()).replace(/ +\n/g,'\n').replace(/&#(\d{1,3});/g,(m,n)=>+n>=32&&+n<127?String.fromCharCode(+n):m);
-      return {type:match?({'#':'h2','##':'h2','###':'h3','>':'quote'})[match[1]]:'p',text};
+      return {type:match?({'#':'h2','##':'h2','###':'h3','####':'h4','>':'quote'})[match[1]]:'p',text};
     });
   }
-  const types=['image','chart','table','h2','h3','p','quote'];
+  const types=['image','chart','table','h2','h3','h4','p','quote'];
   const ensure=(ok,msg)=>{if(!ok)throw Error(msg);};
   const validDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s);
   const today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
@@ -167,12 +167,12 @@
       }
       if(pos)s=rich+plain(b.text.slice(pos));
     }
-    if(tag==='h2'&&!b.style&&b.shortTitle)attrs=' data-nav="'+esc(b.shortTitle)+'"';
+    if((tag==='h2'||tag==='h3')&&!b.style&&b.shortTitle)attrs=' data-nav="'+esc(b.shortTitle)+'"';
     if(tag==='h2'&&b.style==='topic'){
       attrs=' class="topic"'+(b.shortTitle?' data-nav="'+esc(b.shortTitle)+'"':'');
       s=s.replace(/^(\d{2}　)([^　]+　)/,'<span><i>$1</i>$2</span>');
     }
-    if((tag==='h3'&&b.style==='question')||(tag==='h2'&&b.style==='appendix')){
+    if(((tag==='h3'||tag==='h4')&&b.style==='question')||(tag==='h2'&&b.style==='appendix')){
       attrs=' class="'+b.style+'"';
       s=s.replace(/^((?:问[一二三四五六七八九十百]+|附录)　)/,'<span>$1</span>');
     }
@@ -211,7 +211,7 @@
     let bib=false,mistake=false,out=[];
     const anchors=new Map(),linked=d.blocks.some(b=>b.type==='table'&&b.layout==='jump');
     let heading=0;
-    if(linked)d.blocks.filter(b=>['h2','h3'].includes(b.type)&&b.text.trim()).forEach((b,i)=>{
+    if(linked)d.blocks.filter(b=>['h2','h3','h4'].includes(b.type)&&b.text.trim()).forEach((b,i)=>{
       if(b.type==='h2'&&b.shortTitle)anchors.set(b.shortTitle,i+1);
     });
     for(const b of d.blocks){
@@ -222,7 +222,7 @@
       if(list&&!mistake)out.push('<ol class="mistakes">');
       mistake=list;
       let html=render(b,resolve,anchors);
-      if(linked&&(b.type==='h2'||b.type==='h3'))html=html.replace('>',' id="section-'+(++heading)+'">');
+      if(linked&&['h2','h3','h4'].includes(b.type))html=html.replace('>',' id="section-'+(++heading)+'">');
       out.push(list?'<li>'+html+'</li>':html);
     }
     if(mistake)out.push('</ol>');

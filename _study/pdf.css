@@ -10,7 +10,7 @@
 body{margin:0;font:11.5pt/1.88 Song,SimSun,serif;color:#292924;overflow-wrap:anywhere;line-break:strict;print-color-adjust:exact}
 header{margin:3mm auto 9mm;text-align:center;break-inside:avoid}
 header img{width:9mm;height:auto;display:block;margin:0 auto 4mm}
-h1,h2,h3,.chart-heading{break-after:avoid;break-inside:avoid;text-wrap:pretty}
+h1,h2,h3,h4,.chart-heading{break-after:avoid;break-inside:avoid;text-wrap:pretty}
 h1{font-size:20pt;line-height:1.52;letter-spacing:.07em;margin:0 0 3mm}
 header p{margin:1.3mm auto;font-size:10.5pt;color:#625e55;white-space:pre-line;line-height:1.7}
 .author,.revisit,.fig-no{color:#9b452d}
@@ -19,7 +19,8 @@ header p{margin:1.3mm auto;font-size:10.5pt;color:#625e55;white-space:pre-line;l
 .meta a{margin-left:1em}
 h2{margin:7mm 0 3mm;color:#285f56;font-size:15pt;line-height:1.6}
 h3{margin:5mm 0 2mm;font-size:12.4pt;line-height:1.66}
-h3 span,.topic span{color:#9b452d}
+h4{margin:4mm 0 2mm;font-size:11.8pt;line-height:1.65;color:#285f56}
+h3 span,h4 span,.topic span{color:#9b452d}
 p{margin:0 0 3.1mm;orphans:2;widows:2}
 a{color:#22695f;text-decoration:none}
 sup{font-size:8pt;line-height:0}

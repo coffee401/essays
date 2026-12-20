@@ -180,7 +180,7 @@
 .with-questions .appendix span{display:flex;gap:1.25em;justify-content:center;align-items:center;margin:0 auto 1em;font:500 .6em/1.5 var(--song);letter-spacing:.22em;color:var(--mark)}
 .with-questions .appendix span:before,.with-questions .appendix span:after,.with-questions .question span:after{content:"";width:2em;height:1px;background:var(--rule)}
 .with-questions .appendix span:after{margin-left:-1.22em}
-.tashan .with-questions .prose h3.question{font-weight:550;line-height:1.75;letter-spacing:.045em;text-wrap:pretty;margin:2.3em auto .8em;color:var(--accent)}
+.tashan .with-questions .prose :is(h3,h4).question{font-weight:550;line-height:1.75;letter-spacing:.045em;text-wrap:pretty;margin:2.3em auto .8em;color:var(--accent)}
 .tashan .with-questions .prose h2.appendix+h3.question{margin-top:1.9em}
 .tashan .with-questions .prose :is(.appendix,.question):after{display:none}
 .with-questions .question span{display:flex;align-items:center;margin-bottom:.54em;font:500 .74em/1.7 var(--song);letter-spacing:.1em;color:var(--mark)}
@@ -218,13 +218,13 @@
 .tashan .with-questions .prose .appendix+.ref-intro{
   text-align:center;text-wrap:balance;line-height:1.9;margin:0 auto
 }
-.tashan .with-questions .prose .appendix~h2[data-nav]{
+.tashan .with-questions .prose .appendix~h3[data-nav]{
   color:var(--ink);font-weight:550;font-size:1.15em;letter-spacing:.05em;
   margin:3.15em 0 1.4em;text-wrap:balance
 }
-.tashan .with-questions .prose .appendix+.ref-intro+h2{margin-top:2.2em}
-.tashan .with-questions .prose .appendix~h2[data-nav]+.question{margin-top:0}
-.tashan .with-questions .prose .appendix~h3.question{font-size:1.05em;text-wrap:balance}
+.tashan .with-questions .prose .appendix+.ref-intro+h3{margin-top:2.2em}
+.tashan .with-questions .prose .appendix~h3[data-nav]+.question{margin-top:0}
+.tashan .with-questions .prose .appendix~h4.question{font-size:1.05em;text-wrap:balance}
 .with-questions .prose :is(.chapter-citation,.back-to-question){
   color:var(--accent);text-underline-offset:.26em;
   text-decoration-color:color-mix(in srgb,var(--accent) 38%,transparent)

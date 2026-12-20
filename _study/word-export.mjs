@@ -28,6 +28,7 @@ const styles=decl+'<w:styles xmlns:w="'+w+'">'+
   style('Details',19,'muted',spacing(0,300,315)+center)+
   style('Heading1',30,'sea',keep+spacing(260,150,310)+'<w:outlineLvl w:val="0"/>',bold)+
   style('Heading2',26,'ink',keep+spacing(170,100,320)+'<w:outlineLvl w:val="1"/>',bold)+
+  style('Heading3',24,'sea',keep+spacing(150,90,320)+'<w:outlineLvl w:val="2"/>',bold)+
   style('Quote',24,'sea',spacing(80,190,365)+'<w:ind w:left="400" w:right="280"/>','<w:rFonts w:eastAsia="楷体"/>')+
   style('Small',20,'muted',spacing(25,145,314))+
   style('Caption',20,'muted',spacing(30,200,302)+center)+
@@ -163,10 +164,10 @@ export async function wordFiles(d){
       out.push(illustration(b,images,add('image',target)));
     }else if(b.type==='table')out.push(table(b,anchors));
     else if(b.text.trim()){
-      const heading=b.type==='h2'||b.type==='h3';
-      const style=heading?(b.type==='h2'?'Heading1':'Heading2'):
+      const heading=({h2:'Heading1',h3:'Heading2',h4:'Heading3'})[b.type];
+      const style=heading||(
         b.type==='quote'||['study-ink','maxim'].includes(b.style)?'Quote':
-        b.ref||['study-colophon','ts-translation','ref-intro'].includes(b.style)?'Small':'Normal';
+        b.ref||['study-colophon','ts-translation','ref-intro'].includes(b.style)?'Small':'Normal');
       let inner=b.emphasis||b.ref||b.cite||b.style==='term'?
         formatted(new DOMParser().parseFromString(Study.render(b),'text/html').body,link,refs):run(b.text);
       if(b.style==='mistake')inner=run(++mistakes+'．')+inner;

@@ -404,6 +404,9 @@
     if(!d||!holder)return;
     updateTop();previewRevisits();holder.replaceChildren();
     if(!S.isLink(d))holder.append(...d.blocks.map(proofBlock));
+    const entry=holder.closest('.entry');
+    entry.classList.toggle('with-questions',!!holder.querySelector('.question'));
+    entry.classList.toggle('by-topic',!!holder.querySelector('.question')&&!!holder.querySelector('h2.topic'));
     holder.onclick=e=>{
       e.preventDefault();
       const hit=e.target.closest('[data-index]');
@@ -581,7 +584,7 @@
     const el=document.createElement('div');el.id='outlineList';
     let fig=0;
     d.blocks.forEach((b,i)=>{
-      if(!image(b)&&!['h2','h3'].includes(b.type))return;
+      if(!image(b)&&!['h2','h3','h4'].includes(b.type))return;
       const text=image(b)?'图 '+(++fig)+'　'+(b.heading||b.caption||b.alt||'插图'):b.text;
       const item=button(text,()=>popup.close(String(i)));item.className=b.type;
       el.append(item);

@@ -94,6 +94,23 @@ test('书房只读静态入口不泄露会话信息，API 要求正确的请求�
   assert.deepEqual(f.requests,['status',sha]);
 });
 
+test('附录下的分组和问题保留三层标题，原有两层问答不受影响',()=>{
+  const blocks=[
+    {type:'h2',style:'appendix',text:'附录　读后问答'},
+    {type:'h3',shortTitle:'快与慢',text:'为什么有快有慢？'},
+    {type:'h4',style:'question',text:'问一　十倍？'}
+  ];
+  const doc=article({blocks});
+  model.check(doc);
+  assert.equal(model.body(doc),[
+    '<h2 class="appendix"><span>附录　</span>读后问答</h2>',
+    '<h3 data-nav="快与慢">为什么有快有慢？</h3>',
+    '<h4 class="question"><span>问一　</span>十倍？</h4>'
+  ].join('\n'));
+  assert.equal(model.render({...blocks[2],type:'h3'}),'<h3 class="question"><span>问一　</span>十倍？</h3>');
+  assert.deepEqual(model.lines('## 附录\n### 分组\n#### 问一').map(b=>b.type),['h2','h3','h4']);
+});
+
 test('空标题草稿可单独创建、更新、读取、删除，列表不含正文或图片',async t=>{
   const f=fixture(t),call=await f.start();
   const doc=article({title:'',blocks:[image]});

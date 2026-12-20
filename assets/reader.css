@@ -11,7 +11,7 @@
 }
 /* Sticky buttons should not scroll the page when they receive focus. */
 html:has(.paper.entry){scroll-padding-top:0}
-.entry .prose :is(h2,h3,p){scroll-margin-top:93px}
+.entry .prose :is(h2,h3,h4,p){scroll-margin-top:93px}
 .entry{
   --serif-text:"Noto Serif SC","Source Han Serif SC","Songti SC","Essay Song",var(--song);
   --brush-text:"Essay Kai","Kaiti SC","STKaiti","KaiTi",var(--serif-text);
@@ -194,6 +194,8 @@ html:has(.paper.entry){scroll-padding-top:0}
 #outline a{overflow-wrap:anywhere}
 #outline a[aria-current]:after{margin-left:.8rem}
 #outline a.chapter-root{font-weight:600}
+#outline a.appendix-group{padding-left:1.05rem;font-weight:600}
+#outline a.chapter-detail{padding-left:2.1rem;font-size:.92rem}
 .chapter-rail{display:none}
 @media(min-width:1260px) and (min-height:550px){
   .entry:not([data-measure=wide]) .ribbon.floating .chapter-rail{display:block}
@@ -213,7 +215,14 @@ html:has(.paper.entry){scroll-padding-top:0}
   display:block;position:relative;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
   border-left:1px solid var(--rule);padding:.61em .4em .61em 1em;
 }
-#chapter-lines a:before{content:attr(data-number);margin-right:1em;font:italic .86rem Georgia,serif}
+#chapter-lines a.appendix-link{font-weight:600}
+#chapter-lines a.appendix-group{padding:.46em .35em .46em 2.5em;font-size:.95em}
+#chapter-lines a.appendix-group:before{
+  content:"";display:inline-block;width:.82em;height:1px;vertical-align:middle;
+  background:var(--rule);margin-right:.65em
+}
+#chapter-lines a.appendix-group[aria-current]:before{background:currentColor}
+#chapter-lines a[data-number]:before{content:attr(data-number);margin-right:1em;font:italic .86rem Georgia,serif}
 #chapter-lines a[aria-current]{color:var(--accent);border-color:currentColor}
 #chapter-lines a:focus-visible{outline-offset:-2px}
 @media(max-width:400px){

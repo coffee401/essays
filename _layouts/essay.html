@@ -16,7 +16,7 @@ layout: default
   {% unless forloop.first %}{% assign prior_i = forloop.index0 | minus: 1 %}{% assign prior = essays[prior_i] %}{% endunless %}
   {% assign following = essays[forloop.index] %}
 {% endif %}{% endfor %}
-{% if page.collection == 'tashan' and content contains '<h3 class="question">' %}
+{% if page.collection == 'tashan' and content contains 'class="question"' %}
   {% assign has_questions = true %}
 {% endif %}
 {% if has_questions and content contains '<h2 class="topic"' %}{% assign by_topic = true %}{% endif %}
