@@ -117,3 +117,44 @@ dialog.study-lightbox[open]{display:grid;grid-template-rows:auto minmax(0,1fr) a
 .entry .prose .plate[data-size=wide] .chart-art img{width:100%}
 .entry .prose .plate[data-size=small] .chart-art{width:min(79%,22rem)}
 .entry .prose .plate[data-size=wide] .chart-art{width:min(118%,94vw);margin-inline:calc(50% - min(59%,47vw))}
+
+/* Reading notes with three columns. Keep the actual table and headers in reading order. */
+.study-table[data-layout="notes"]{container-type:inline-size}
+.study-table[data-layout="notes"] :is(th,td){padding-inline:.78em;text-wrap:pretty}
+.study-table[data-layout="notes"] td a{white-space:nowrap;color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.32em}
+.study-table[data-layout="notes"] td a:hover{text-decoration-color:currentColor}
+.study-table[data-layout="notes"] td:first-child{font-weight:500}
+@media screen{
+  @container (max-width: 34rem){
+    .study-table[data-layout="notes"] :is(table,tbody){display:block}
+    .study-table[data-layout="notes"] table{font-size:.95em}
+    .study-table[data-layout="notes"] tr:first-child{
+      position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+    }
+    .study-table[data-layout="notes"] tr+tr{
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;
+      gap:.42em .9em;padding:1.08em 0;border-block-start:1px solid var(--rule)
+    }
+    .study-table[data-layout="notes"] tr:last-child{border-block-end:1px solid var(--rule)}
+    .study-table[data-layout="notes"] tr td{
+      min-width:0;grid-column:1/-1;padding:0;border:0;line-height:1.85
+    }
+    .study-table[data-layout="notes"] tr td:first-child{font-weight:600}
+    .study-table[data-layout="notes"] td[data-label]::before{
+      content:attr(data-label);display:block;font:.78em/1.72 var(--sans);
+      color:var(--accent);margin-block:.45em .15em;letter-spacing:.06em
+    }
+    .study-table[data-layout="notes"] .topic-jumps tr td:first-child{grid-column:1}
+    .study-table[data-layout="notes"] .topic-jumps tr td:nth-child(2){grid-column:2;font-size:.9em}
+    .study-table[data-layout="notes"] .topic-jumps tr td:last-child{font-size:.96em;color:var(--muted)}
+  }
+}
+.entry .prose .bibliography.image-source{
+  border-top:1px solid var(--rule);margin:3.1em 0 0;padding:1.3em 0 0
+}
+.entry .prose .bibliography.image-source p{
+  margin:0;color:var(--muted);font:.87rem/1.88 var(--song);text-align:start
+}
+.entry .prose .bibliography.image-source a{
+  color:var(--accent);text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1px
+}
