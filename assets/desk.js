@@ -52,7 +52,7 @@
     let res;
     try{res=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json','X-Study':key},body:JSON.stringify(payload)});}
     catch{throw Error('本机书房已断开，请先备份当前稿件，再双击启动书房。');}
-    if(res.status===403)throw Error('请从电脑上的「打开书房」启动，不要使用上次的网址。');
+    if(res.status===403&&!res.headers.get('Content-Type')?.includes('application/json'))throw Error('请从电脑上的「打开书房」启动，不要使用上次的网址。');
     const result=await res.json();
     if(!res.ok)throw Error(result.error||'请检查书房连接。');
     return result;
@@ -78,16 +78,33 @@
   let account,connectionIssue='',books=[],saved=[],filter='all',d=null,current=0,dirty=false,saveTimer,queue=Promise.resolve(),gen=0;
   let importing=false,working=false,proofNight=theme.dataset.theme==='night';
   function publisherInfo(){
-    return local?connectionIssue||'已连接本机的 GitHub 账号 coffee401。\n文章和使用到的图片会一同发布到 coffee401/essays。未发布的草稿只在这台电脑上保存。':
+    return local?connectionIssue||'已连接本机的 GitHub 账号 Coffee401。\n在「我的文稿」旁点「导出文章」，可以下载已发布的 Word 文档。\n文章和使用到的图片会一同发布到 coffee401/essays。未发布的草稿只在这台电脑上保存。':
       '网页版可以整理、预览和保存图文。正式发布与修订请从电脑上双击「打开书房」，使用本机的 GitHub 登录。\n\n若在此处已经写好，请下载图文备份，再将 .shufang 文件拖入本机书房。';
   }
   $('account').onclick=()=>ask('发布与草稿',publisherInfo());
   set('privacy',local?'草稿自动保存在本机。确认发布后，读者才能在网站看到文章。':'草稿保存在这个浏览器。清理前请下载备份，发布请用本机书房。');
+  // Nothing is added to the online drafting page or the public reader.
+  const exportButton=button('导出文章',async()=>{
+    if(!account||!local)return;
+    try{
+      const {choose}=await import('../desk/export.mjs');
+      show('toast',false);
+      choose({books,filter,search:$('query').value,base:account.head,api,toast});
+    }catch(e){alertError(e);}
+  });
+  exportButton.id='export-open';
+  exportButton.setAttribute('aria-haspopup','dialog');
+  if(local){
+    exportButton.hidden=true;
+    document.querySelector('.titlebar h1').after(exportButton);
+  }
   async function connect(){
     if(!local){set('account','网页整理版');return;}
+    exportButton.hidden=true;
     set('account','正在连接 GitHub');
     try{
       account=await api('status');
+      exportButton.hidden=account.login?.toLowerCase()!=='coffee401';
       connectionIssue='';set('account','Coffee401 · 已连接');$('account').classList.add('ok');
     }catch(e){
       account=null;connectionIssue=e.message;set('account','检查连接');$('account').classList.remove('ok');
@@ -208,8 +225,19 @@
     I.download((d.title||'未题名').replace(/[\\/:*?"<>|]/g,'-').slice(0,90)+'.shufang',JSON.stringify(d));
     toast('已下载含图备份，可以拖回书房继续编辑。');
   }
-  $('backup').onclick=backup;
-  $('markdown').onclick=()=>{try{S.check(d,true);I.markdown(d);toast('文字稿不含图片，完整图文请点「备份」。');}catch(e){alertError(e);}};
+  // Keep personal draft backups available offline. Recheck the account before
+  // using the older export shortcuts in a published article's editing session.
+  async function saveCopy(action){
+    const current=d;
+    try{
+      if(local&&current.revision)await api('status');
+      if(current===d)action();
+    }catch(e){alertError(e);}
+  }
+  $('backup').onclick=()=>saveCopy(backup);
+  $('markdown').onclick=()=>saveCopy(()=>{
+    S.check(d,true);I.markdown(d);toast('文字稿不含图片，完整图文请点「备份」。');
+  });
   window.addEventListener('beforeunload',e=>{if(dirty||working){e.preventDefault();e.returnValue=true;}});
   async function home(){
     if(working||importing)return;
@@ -239,7 +267,7 @@
     e.preventDefault();dragDepth=0;show('veil',false);
     const items=Array.from(e.dataTransfer.files);
     if(covers.visible()){covers.drop(items);return;}
-    if(!items.length||popup.open||working||importing)return;
+    if(!items.length||document.querySelector('dialog[open]')||working||importing)return;
     if(d&&!S.isLink(d)&&items.every(f=>f.type.startsWith('image/')))return addImages(items);
     if(items.length!==1)return toast('请一次导入一份文稿。');
     loadFile(items[0]);

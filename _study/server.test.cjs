@@ -269,7 +269,7 @@ test('拒绝同名新稿、过期版本、错误账号与不存在的撤回对�
     {...publish(article({slug:'new'})),base:sha}
   ]) assert.equal((await call('publish',payload)).status,400);
   f.state.login='wrong';
-  assert.equal((await call('publish',publish(article({slug:'new'})))).status,400);
+  assert.equal((await call('publish',publish(article({slug:'new'})))).status,403);
   assert.equal(f.commits.length,0);
 });
 
@@ -431,4 +431,80 @@ test('书房可以重开同篇卷首，备份包含图像，文字稿不读取�
   assert(imported.warnings.some(s=>s.includes('卷首')));
   await assert.rejects(I.published({...entry,sourceText:sourceText.replace('/essays/assets/uploads/essays/first/','/essays/assets/uploads/essays/other/')}),/不属于/);
   assert.equal(requests.length,1);
+});
+
+test('导出只读已发布的指定版本，不能请求草稿、重复篇目、任意路径或过期版本',async t=>{
+  const f=fixture(t);
+  f.write('_essays/first.md',md('随笔'));
+  f.write('_tashan/other.html',md('选读'));
+  const call=await f.start();
+  await call('draft-save',{doc:article({title:'未发布的草稿'})});
+  const items=catalog(f.dir).map(({key,revision})=>({key,revision})).reverse();
+  const good={base:head,items};
+  const ok=await call('export',good);
+  assert.equal(ok.status,200);
+  assert.equal(ok.headers['cache-control'],'no-store');
+  assert.deepEqual(ok.body.map(x=>x.sourceText),[md('选读'),md('随笔')]);
+  assert.deepEqual((await call('export',{...good,items:[items[1]]})).body.map(x=>x.key),[items[1].key]);
+  for(const bad of [
+    {...good,base:sha},{...good,items:[]},{...good,items:[null]},
+    {...good,items:[items[0],items[0]]},{...good,items:[{...items[0],revision:'old'}]},
+    {...good,items:[{...items[0],key:'../drafts/'+article().id+'.json'}]}
+  ]){
+    const r=await call('export',bad);
+    assert.equal(r.status,400);
+    assert.deepEqual(Object.keys(r.body),['error']);
+  }
+  f.write(items[1].key,md('已更新'));
+  assert.equal((await call('export',good)).status,400);
+  assert.deepEqual(f.commits,[]);
+  assert.deepEqual(fs.readdirSync(f.store),[article().id+'.json']);
+});
+
+test('导出每次验证站主身份，拦截无会话、跨域、换号、断网和旧的原稿读取路径',async t=>{
+  const f=fixture(t);
+  f.write('_essays/first.md',md('随笔'));
+  const call=await f.start();
+  const [{key,revision}]=catalog(f.dir);
+  const payload={base:head,items:[{key,revision}]};
+  for(const headers of [{Host:'wrong.invalid'},{Origin:'https://coffee401.github.io'},{'X-Study':''},{'Content-Type':'text/plain'}])
+    assert.equal((await call('export',payload,headers)).status,403);
+  assert.equal((await call('export',payload,{},'GET')).status,403);
+  assert.equal((await call('/essays/desk/repository.cjs',{},{},'GET')).status,403);
+  assert.deepEqual(f.requests,[]);
+  assert.equal((await call('export',payload)).status,200);
+  f.state.login='reader';
+  for(const route of ['status','read','export']){
+    const r=await call(route,{...payload,key,login:'Coffee401'});
+    assert.equal(r.status,403);
+    assert.deepEqual(Object.keys(r.body),['error']);
+  }
+  assert.deepEqual(f.requests,Array(4).fill('status'));
+  f.repo.status=async()=>{throw Error('无法连接 GitHub。');};
+  assert.equal((await call('export',payload)).status,400);
+  assert.deepEqual(f.commits,[]);
+});
+
+test('Word 保留署名、正文、重读、原生表格、图像和合法中文文件名',async()=>{
+  const {archive}=await import('./archive.mjs');
+  const {wordFiles}=await import('./word-export.mjs');
+  // The simple text path doesn't rely on browser DOM parsing.
+  const prior=global.Study;
+  try{
+    global.Study=model;
+    const doc=article({blocks:[{type:'p',text:'日光 & 湖面 <一>'},image,
+      {type:'table',rows:[['甲','乙'],['一','二']]}],revisits:[{date:'2024-05-01',text:'又见湖面。'}]});
+    const parts=new Map(await wordFiles(doc)),xml=parts.get('word/document.xml');
+    for(const word of ['Coffee401','日光 &amp; 湖面 &lt;一&gt;','重读时','又见湖面。','<w:tbl>','<w:drawing>'])assert.ok(xml.includes(word),word);
+    assert.equal(Buffer.from(parts.get('word/media/art1.png')).toString('base64'),image.raw.split(',')[1]);
+    const docx=await archive(parts);
+    const batch=await archive([['随笔/第一篇.docx',docx]]);
+    const buf=Buffer.from(await batch.arrayBuffer());
+    assert.equal(buf.readUInt32LE(0),0x04034b50);
+    assert.equal(buf.readUInt16LE(6),0x0800);
+    assert.equal(buf.readUInt32LE(buf.length-22),0x06054b50);
+    assert.ok(buf.includes(Buffer.from('随笔/第一篇.docx')));
+    await assert.rejects(archive([['../x',docx]]),/文件名/);
+    await assert.rejects(archive([['x',docx],['x',docx]]),/文件名/);
+  }finally{if(prior===undefined)delete global.Study;else global.Study=prior;}
 });

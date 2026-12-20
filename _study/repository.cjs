@@ -49,12 +49,13 @@ async function api(args) {
 }
 
 async function remoteHead() {
-  const query = '{viewer{login} repository(owner:"coffee401",name:"essays"){nameWithOwner viewerPermission defaultBranchRef{name target{oid}}}}';
+  // Pin the owner's stable GitHub account ID as well as the public username.
+  const query = '{viewer{login databaseId} repository(owner:"coffee401",name:"essays"){nameWithOwner viewerPermission defaultBranchRef{name target{oid}}}}';
   const {data} = await api(['graphql', '-f', 'query=' + query]);
   const repo = data?.repository;
-  if (data?.viewer?.login !== 'coffee401' || repo?.nameWithOwner !== 'coffee401/essays' ||
+  if (data?.viewer?.databaseId !== 347173340 || data.viewer.login !== 'coffee401' || repo?.nameWithOwner !== 'coffee401/essays' ||
       !['ADMIN', 'MAINTAIN', 'WRITE'].includes(repo.viewerPermission)) {
-    throw new Error('只有已登录并能写入 essays 的 coffee401 可以在这里发布。');
+    throw Object.assign(new Error('请用 Coffee401 本人的 GitHub 账号登录，并确认对 essays 有写入权限。'),{statusCode:403});
   }
   const branch = repo.defaultBranchRef;
   if (branch?.name !== 'main' || !hash.test(branch?.target?.oid)) throw new Error('请检查 GitHub 上的 main 分支。');
@@ -73,7 +74,7 @@ async function localHead() {
   if (path.relative(root, top) !== '' || branch !== 'main' || !hash.test(head) || fetchUrl !== origin || pushUrl !== origin) {
     throw new Error('请检查本机仓库和分支。书房只能发布到 coffee401/essays 的 main 分支。');
   }
-  if (changes) throw new Error('本机 essays 有未提交的文件。请在 GitHub Desktop 处理后再发布，书房不会把这些改动一起上传。');
+  if (changes) throw new Error('本机 essays 有未提交的文件。请先在 GitHub Desktop 处理这些变动，再刷新书房。');
   const entries = await fs.readdir(dir);
   if (entries.some(x => /^(MERGE_HEAD|CHERRY_PICK_HEAD|REVERT_HEAD|BISECT_LOG|rebase-apply|rebase-merge|sequencer|index\.lock)$/.test(x))) {
     throw new Error('本地仓库正在处理其他操作，请完成后重试。');

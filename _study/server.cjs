@@ -123,18 +123,44 @@ function makeServer({repo,dir=root,store,open=false}){
   fs.mkdirSync(store,{recursive:true,mode:0o700});
   let active=false,origin,timer;
   const idle=()=>{clearTimeout(timer);timer=setTimeout(()=>server.close(),6*3600000);timer.unref();};
+  // Each request for a published manuscript needs a live owner check. Session
+  // tokens and the account name shown in the browser are not proof of identity.
+  async function owner(){
+    const state=await repo.status();
+    if(state?.login?.toLowerCase()!=='coffee401')
+      throw Object.assign(Error('请用 Coffee401 的 GitHub 账号登录后再试。'),{statusCode:403});
+    return state;
+  }
+  function source(item){
+    ensure(item,'未找到这篇文章，请刷新书房。');
+    const sourceText=read(dir,item.key).toString('utf8');
+    ensure(hash(normalize(sourceText))===item.revision,'文章已更新，请刷新书房后重新选择。');
+    return {...item,sourceText};
+  }
   async function call(route,payload){
     const {doc,id}=payload;
     switch(route){
-      case 'status':return await repo.status();
+      case 'status':return await owner();
       case 'progress':
         ensure(/^[a-f0-9]{40}$/.test(payload.sha),'提交编号无效。');
         return await repo.progress(payload.sha);
       case 'list':return catalog(dir);
       case 'read':{
-        const item=catalog(dir).find(it=>it.key===payload.key);
-        ensure(item,'未找到这篇文章，请刷新书房。');
-        return {...item,sourceText:read(dir,item.key).toString()};
+        await owner();
+        return source(catalog(dir).find(it=>it.key===payload.key));
+      }
+      case 'export':{
+        const {head}=await owner();
+        ensure(!active&&head===payload.base,'书房版本已变化，请刷新目录再导出。');
+        const items=payload.items;
+        const index=new Map(catalog(dir).map(it=>[it.key,it]));
+        ensure(Array.isArray(items)&&items.length&&items.length<=index.size,'请勾选已发布的文章。');
+        return items.map(choice=>{
+          const item=index.get(choice?.key);
+          ensure(item&&item.revision===choice.revision,'篇目重复或已变动，请刷新目录再导出。');
+          index.delete(item.key);
+          return source(item);
+        });
       }
       case 'draft-list':{
         const items=[];
@@ -155,8 +181,8 @@ function makeServer({repo,dir=root,store,open=false}){
         ensure(!active,'有一篇稿件正在发布，请稍候。');
         active=true;
         try{
-          const state=await repo.status();
-          ensure(state.login.toLowerCase()==='coffee401'&&state.head===payload.base,'书房版本已变化，请保留草稿并刷新。');
+          const state=await owner();
+          ensure(state.head===payload.base,'书房版本已变化，请保留草稿并刷新。');
           const change=plan(dir,doc,payload.action);
           const result=await repo.publish({base:state.head,...change});
           return {...result,path:model.path(doc)};
@@ -175,6 +201,14 @@ function makeServer({repo,dir=root,store,open=false}){
     if(req.headers.host!==origin.slice(7))return deny();
     const uri=req.url.split('?')[0];
     if(req.method==='GET'&&uri.startsWith('/essays/')){
+      // Only the desktop server provides these modules. Never map arbitrary paths into _study.
+      if(/^\/essays\/desk\/(?:export\.css|(?:export|word-export|archive)\.mjs)$/.test(uri)){
+        try{
+          const data=read(__dirname,path.basename(uri));
+          res.writeHead(200,{'Content-Type':uri.endsWith('.css')?'text/css':'text/javascript'});
+          return res.end(data);
+        }catch{res.writeHead(404);return res.end();}
+      }
       const p=uri==='/essays/desk/'?'desk/index.html':uri.slice(8);
       if(!['desk/index.html','desk/proof.html','desk/cover.html','desk/cover.js','desk/spread.html','desk/spread.js'].includes(p)&&!assets.test(p))return deny();
       try {
@@ -196,7 +230,7 @@ function makeServer({repo,dir=root,store,open=false}){
       }
       res.end(JSON.stringify(await call(uri.slice(5),JSON.parse(Buffer.concat(chunks).toString()))));
     }catch(e){
-      res.writeHead(400);
+      res.writeHead(e.statusCode===403?403:400);
       res.end(JSON.stringify({error:e.code?'无法读写文件，请检查本机存储或重新打开书房。':e.message}));
     }
   });
