@@ -1,7 +1,7 @@
 // Shared by the browser preview and by the local publisher. Never accept raw HTML from a draft.
 (function (root) {
   'use strict';
-  const fields=['title','date','mood','description','series','part','author','translator','subtitle','source','note','original_url','kind','original_date'];
+  const fields=['title','date','mood','description','series','part','author','translator','subtitle','source','note','original_url','kind','original_date','study_mode'];
   const moods={sun:'晴天长椅',river:'江面小船',flower:'花枝',night:'星夜',wind:'风里的树叶',lake:'湖边木屋',track:'操场跑道',sound:'耳机与声波',compass:'指南针',lens:'显微镜',book:'书与落叶',clock:'清晨的闹钟',bridge:'桥下一叶舟'};
   const safeSlug=s=>typeof s==='string' && /^[a-z0-9][a-z0-9-]{0,89}$/.test(s);
   const esc=s=>String(s??'').replace(/[&<>"'{}]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -13,6 +13,7 @@
     }catch{return false;}
   };
   const isOther=d=>d.section==='tashan';
+  const isReference=d=>isOther(d)&&d.study_mode==='reference';
   const isLink=d=>isOther(d)&&d.kind==='link';
   const isNotes=d=>isOther(d)&&d.kind==='notes';
   const noteStyles=Object.freeze({'study-lead':'导语','study-ink':'原句引文','study-jot':'读后记','study-colophon':'落款'});
@@ -80,7 +81,7 @@
   }
   function check(d,final=false){
     ensure(d&&['essays','tashan'].includes(d.section)&&safeSlug(d.slug)&&safeSlug(d.id),'无法辨认稿件或栏目。');
-    ensure(Array.isArray(d.blocks)&&d.blocks.length<6000,'请检查正文格式或分篇导入。');
+    ensure(Array.isArray(d.blocks)&&d.blocks.length<(isReference(d)?24000:6000),'请检查正文格式或分篇导入。');
     for(const key of fields)ensure(d[key]==null||typeof d[key]==='string','请检查稿件信息。');
     ensure(!d.kind||['link','full','excerpt','notes'].includes(d.kind),'请选择收录方式。');
     checkCover(d,final);
@@ -134,6 +135,25 @@
     };
     return '<span class="ref-note">'+format(lines.shift(),0)+'</span><br><span lang="en" class="ref-source">'+format(lines.join('\n'),1)+'</span>';
   }
+  // Hand-set reference copies can link any text, including a table cell.
+  // Keep labels as ordinary text. A link is restored only for its exact range.
+  const sourceTarget=id=>typeof id==='string'&&/^(?:section-\d+|plate-\d+|src-[A-Z]\d+)$/.test(id);
+  const sourceLink=href=>typeof href==='string'&&(href.startsWith('#')?sourceTarget(href.slice(1)):link(href));
+  function sourceParts(value,marks){
+    let pos=0;
+    const parts=[];
+    if(Array.isArray(marks))for(const m of marks){
+      if(!Number.isInteger(m?.at)||m.at<pos||typeof m.label!=='string'||!m.label||
+         !value.startsWith(m.label,m.at)||!sourceLink(m.href))continue;
+      if(m.at>pos)parts.push({text:value.slice(pos,m.at)});
+      parts.push({text:m.label,href:m.href});
+      pos=m.at+m.label.length;
+    }
+    if(pos<value.length)parts.push({text:value.slice(pos)});
+    return parts;
+  }
+  const linkedText=(value,marks)=>sourceParts(value,marks).map(part=>part.href?
+    '<a href="'+esc(part.href)+'"'+(part.href.startsWith('#')?'':' target="_blank" rel="noopener noreferrer"')+'>'+plain(part.text)+'</a>':plain(part.text)).join('');
   function textBlock(b){
     if(b.type==='p'&&!b.ref&&typeof b.style==='string'&&Object.hasOwn(noteStyles,b.style)){
       const credit=b.style==='study-ink'&&b.text.match(/\r?\n(——[^\r\n]+)$/);
@@ -186,9 +206,17 @@
       if(Array.isArray(b.sources)&&b.sources.length===2)s=annotatedSource(b);
       else if(ref&&link(ref[2]))s='<a href="'+esc(ref[2])+'" target="_blank" rel="noopener noreferrer">'+esc(ref[1].trimEnd())+'<span>'+esc(ref[2])+'</span></a>';
     }else if(b.cite)s=s.replace(/\[(\d+(?:,\d+)*)\]/g,(_,list)=>'<sup class="ref">['+list.split(',').map(n=>'<a href="#ref-'+n+'" aria-label="参考文献 '+n+'">'+n+'</a>').join(',')+']</sup>');
+    if(b.marks)s=linkedText(b.text,b.marks);
     return '<'+tag+attrs+'>'+s+'</'+tag+'>';
   }
   function render(b,resolve,anchors){
+    if(b.type==='table'&&b.layout==='reference'){
+      const rows=b.rows.map((row,i)=>{
+        const tag=i?'td':'th';
+        return '<tr>'+row.map((value,j)=>'<'+tag+'>'+linkedText(value,b.marks?.[i]?.[j])+'</'+tag+'>').join('')+'</tr>';
+      });
+      return '<div class="study-table" tabindex="0"><table><tbody>'+rows.join('')+'</tbody></table></div>';
+    }
     if(b.type==='table'&&['jump','notes'].includes(b.layout)){
       const jumps=b.layout==='jump';
       const rows=b.rows.map((row,i)=>'<tr>'+row.map((v,j)=>{
@@ -226,7 +254,8 @@
       if(list&&!mistake)out.push('<ol class="mistakes">');
       mistake=list;
       let html=render(b,resolve,anchors);
-      if(linked&&['h2','h3','h4'].includes(b.type))html=html.replace('>',' id="section-'+(++heading)+'">');
+      if(isReference(d)&&sourceTarget(b.target))html=html.replace('>',' id="'+b.target+'">');
+      else if(linked&&['h2','h3','h4'].includes(b.type))html=html.replace('>',' id="section-'+(++heading)+'">');
       out.push(list?'<li>'+html+'</li>':html);
     }
     if(mistake)out.push('</ol>');
@@ -269,7 +298,7 @@
     }
     return '---\n'+Object.entries(meta).map(([k,v])=>k+': '+(k==='date'?v:yaml(v))).join('\n')+'\n'+coverLine(d)+revisitLine(d)+'render_with_liquid: false\n---\n';
   }
-  const api={fields,moods,today,coverLine,revisitLine,safeSlug,esc,plain,link,isOther,isLink,isNotes,noteStyles,path,header,lines,check,body,render,chartPath,front,summary};
+  const api={fields,moods,today,coverLine,revisitLine,safeSlug,esc,plain,link,sourceTarget,sourceLink,sourceParts,isOther,isReference,isLink,isNotes,noteStyles,path,header,lines,check,body,render,chartPath,front,summary};
   if(typeof module!=='undefined')module.exports=api;
   else root.Study=api;
 })(globalThis);

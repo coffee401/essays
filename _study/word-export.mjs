@@ -38,9 +38,11 @@ const styles=decl+'<w:styles xmlns:w="'+w+'">'+
 
 const bookmark=(id,inner)=>'<w:bookmarkStart w:id="'+id+'" w:name="item'+id+'"/>'+inner+'<w:bookmarkEnd w:id="'+id+'"/>';
 const jump=(id,v)=>'<w:hyperlink w:anchor="item'+id+'">'+run(v,color('sea'))+'</w:hyperlink>';
-function table(b,anchors){
+const linkedText=(value,marks,link,props='')=>Study.sourceParts(value,marks).map(part=>
+  part.href?link(part.text,part.href):run(part.text,props)).join('');
+function table(b,anchors,link){
   const n=b.rows.reduce((m,r)=>Math.max(m,r.length),1);
-  const ratios=n===3&&b.layout?(b.layout==='jump'?[.32,.22,.46]:[.2,.4,.4]):Array(n).fill(1/n);
+  const ratios=n===3&&['jump','notes'].includes(b.layout)?(b.layout==='jump'?[.32,.22,.46]:[.2,.4,.4]):Array(n).fill(1/n);
   const widths=ratios.map(v=>Math.floor(width*v));
   const border=['top','bottom','insideH','insideV'].map(dir=>'<w:'+dir+' w:val="single" w:sz="4" w:color="DCDAD2"/>').join('');
   const pad=['top','left','bottom','right'].map(dir=>'<w:'+dir+' w:w="85" w:type="dxa"/>').join('');
@@ -49,7 +51,7 @@ function table(b,anchors){
   const rows=b.rows.map((row,i)=>{
     const cells=widths.map((size,j)=>{
       const v=row[j]||'',anchor=i&&b.layout==='jump'&&j===1&&anchors.get(v);
-      const content=anchor?jump(anchor,v):run(v,i?'':bold+color('sea'));
+      const content=anchor?jump(anchor,v):linkedText(v,b.marks?.[i]?.[j],link,i?'':bold+color('sea'));
       return '<w:tc><w:tcPr><w:tcW w:w="'+size+'" w:type="dxa"/>'+(i?'':'<w:shd w:val="clear" w:fill="EEF2ED"/>')+
         '</w:tcPr>'+p('Cell',content,i?'':keep)+'</w:tc>';
     });
@@ -83,7 +85,7 @@ async function imageData(b){
   return [ext,Uint8Array.from(atob(data),c=>c.charCodeAt(0))];
 }
 
-function illustration(b,id,rid){
+function illustration(b,id,rid,anchor){
   const scale=Math.min(width*(b.size==='small'?.68:1)/b.width,10600/b.height);
   const size='cx="'+Math.round(635*scale*b.width)+'" cy="'+Math.round(635*scale*b.height)+'"';
   const name='id="'+id+'" name="Image '+id+'"';
@@ -93,7 +95,8 @@ function illustration(b,id,rid){
     '</pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext '+size+'/></a:xfrm>'+
     '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline>';
   const title=b.type==='chart'?p('Caption',run('图 '+String(b.no).padStart(2,'0')+'　'+b.heading,bold+color('sea')),keep):'';
-  return title+p('Art','<w:r><w:drawing>'+inline+'</w:drawing></w:r>',b.caption?keep:'')+
+  const drawingRun='<w:r><w:drawing>'+inline+'</w:drawing></w:r>';
+  return title+p('Art',anchor?bookmark(anchor,drawingRun):drawingRun,b.caption?keep:'')+
     (b.caption?text('Caption',b.caption):'');
 }
 
@@ -145,12 +148,15 @@ export async function wordFiles(d){
     rels.push(relationship(id,type,target));
     return id;
   }
-  const link=(label,href)=>'<w:hyperlink r:id="'+add('hyperlink',href)+'">'+run(label,color('sea')+'<w:u w:val="single"/>')+'</w:hyperlink>';
+  const refs=new Map();
+  const link=(label,href)=>href.startsWith('#')?
+    (refs.has(href)?jump(refs.get(href),label):run(label)):'<w:hyperlink r:id="'+add('hyperlink',href)+'">'+run(label,color('sea')+'<w:u w:val="single"/>')+'</w:hyperlink>';
   add('styles','styles.xml');
   const foot=add('footer','footer.xml');
-  const out=[front(d,link)],anchors=new Map(),refs=new Map();
+  const out=[front(d,link)],anchors=new Map();
   const blocks=Study.isLink(d)?[]:d.blocks;
   blocks.forEach((b,i)=>{
+    if(Study.sourceTarget(b.target))refs.set('#'+b.target,i+1);
     if(b.ref)refs.set('#ref-'+b.ref,i+1);
     if(b.type==='h2'&&b.shortTitle)anchors.set(b.shortTitle,i+1);
   });
@@ -161,14 +167,14 @@ export async function wordFiles(d){
       const [ext,data]=await imageData(b);
       const target='media/art'+(++images)+'.'+ext;
       files.push(['word/'+target,data]);
-      out.push(illustration(b,images,add('image',target)));
-    }else if(b.type==='table')out.push(table(b,anchors));
+      out.push(illustration(b,images,add('image',target),Study.sourceTarget(b.target)?i+1:0));
+    }else if(b.type==='table')out.push(table(b,anchors,link));
     else if(b.text.trim()){
       const heading=({h2:'Heading1',h3:'Heading2',h4:'Heading3'})[b.type];
       const style=heading||(
         b.type==='quote'||['study-ink','maxim'].includes(b.style)?'Quote':
         b.ref||['study-colophon','ts-translation','ref-intro'].includes(b.style)?'Small':'Normal');
-      let inner=b.emphasis||b.ref||b.cite||b.style==='term'?
+      let inner=b.marks?linkedText(b.text,b.marks,link):b.emphasis||b.ref||b.cite||b.style==='term'?
         formatted(new DOMParser().parseFromString(Study.render(b),'text/html').body,link,refs):run(b.text);
       if(b.style==='mistake')inner=run(++mistakes+'．')+inner;
       if(heading||b.ref)inner=bookmark(i+1,inner);

@@ -1,0 +1,45 @@
+.report .piece-head h1,.report .ts-subtitle,.report .prose :is(h2,h3,h4){text-wrap:balance}
+.report .question-route{flex-wrap:wrap}
+.report .prose{overflow-wrap:anywhere}
+.report .prose h4:not(.question){margin:2em 0 .8em;font-size:1.02em;line-height:1.75;font-weight:600;color:var(--accent)}
+.report .prose h3+h4:not(.question){margin-top:1em}
+.report .prose .report-lead{font-size:1.08em;line-height:1.97}
+.report .report-note{border-inline-start:1px solid var(--rule);padding-inline-start:1em;color:var(--muted);font-size:.94em}
+.report .prose .item-no{font:italic 1em Georgia,serif;color:var(--accent);margin-right:.24em}
+.report .prose strong{font-weight:600}
+.report .prose a:not(.study-image>a){color:var(--accent);text-decoration-color:var(--rule);text-underline-offset:.24em}
+.report .prose a.cite{font:.72em/1.1 Georgia,serif;vertical-align:.18em;white-space:nowrap;text-decoration:none;letter-spacing:0;margin-inline:.07em}
+.report .prose a:hover{text-decoration:underline;text-decoration-color:currentColor}
+.report .prose .source-row{color:var(--muted);font-size:.88em;line-height:1.84;text-align:left;margin:.76em 0}
+.report .prose .table-label{margin:1.95em 0 .75em;font-size:.92em;color:var(--accent);line-height:1.75;text-align:left}
+.report .table-label+.study-table{margin-top:0}
+.report .study-table:not([data-layout]) table{font-size:.86em;border-collapse:separate;border-spacing:0}
+.report .study-table:not([data-layout]) :is(th,td){min-width:8.8em;padding:.74em;letter-spacing:.012em;line-height:1.7}
+.report .study-table:not([data-layout]) :is(th,td):first-child{min-width:6.6em;max-width:12em;position:sticky;left:0;background:var(--paper);border-right:1px solid var(--rule)}
+.report .study-table:not([data-layout]) td{background:transparent;font-weight:400;border-top:none}
+.report .study-table:not([data-layout]) :is(td,th):nth-child(2){border-left:none}
+.report .prose.focused .study-table tr.current td,.report .study-table tr:hover td{background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+.report .study-table tr{scroll-margin-top:88px}
+.report .study-image img{width:100%}
+.report-sources summary{cursor:pointer;color:var(--accent);font-size:.94em;padding:.7em 0;border-block:1px solid var(--rule)}
+.report-search{width:100%;box-sizing:border-box;border:none;border-bottom:1px solid var(--rule);padding:.65rem .3rem;background:transparent;color:var(--ink);font:1rem/1.75 var(--song);margin-bottom:.52rem}
+.report-count{display:block;font: .83rem/1.8 var(--sans);color:var(--muted)}
+.report-count:empty{display:none}
+.report #outline .sections{max-height:calc(78dvh - 180px)}
+.report #outline .sections a[hidden],.report .bibliography p[hidden]{display:none}
+.report #outline .sections a[aria-current]:after{float:none;display:inline-block;white-space:nowrap}
+.report #chapter-lines a{font-size:.93em;padding-block:.5em}
+.report #chapter-lines a.appendix-group{padding-inline-start:1.6em}
+.report .report-sources .bibliography{max-height:52dvh;overflow:auto;scrollbar-width:thin;margin:0}
+.tashan .report.with-questions .report-sources .bibliography p{margin:0;padding:.75em .2em;font-size:.86em;letter-spacing:.02em;line-height:1.75}
+.tashan .report.with-questions .report-sources .bibliography p a{text-decoration:none}
+.report #outline .sections a.chapter-detail{padding-inline-start:2.3em}
+@media(max-width:600px){
+  .report .piece-head h1{max-width:9em;margin-inline:auto;line-height:1.6}
+  .report .ts-subtitle{max-width:17em;margin-inline:auto}
+  .report .study-table:not([data-layout]) :is(th,td):first-child{min-width:5.9em;max-width:7em}
+  .report .study-table:not([data-layout]) :is(th,td){padding:.6em}
+  .report .prose .report-note{padding-inline-start:.7em}
+  .report .question-route{font-size:.85rem;gap:.72em}
+}
+@media print{.report .bibliography{max-height:none!important;overflow:visible!important}.report-search,.report-count{display:none}}

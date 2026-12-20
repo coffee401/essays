@@ -43,7 +43,7 @@ description: Coffee401 选读。一些读过之后，仍在心里停留的文字
               {% if work.kind == 'notes' %}
               <bdi class="penname">{{ site.author | escape }}</bdi><span>亲读 · 选摘 · 笔记</span>
               {% else %}
-              <bdi>{{ work.author | default: '未署名' | escape }}</bdi>
+              {% if work.study_mode == 'reference' %}<bdi>调查报告</bdi>{% else %}<bdi>{{ work.author | default: '未署名' | escape }}</bdi>{% endif %}
               {% if work.translator and work.translator != '' %}<span>{{ work.translator | escape }} 译</span>{% endif %}
               <span>{% case work.kind %}{% when 'link' %}原文链接{% when 'excerpt' %}摘录{% else %}全文{% endcase %}</span>
               {% endif %}

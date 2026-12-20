@@ -10,6 +10,7 @@
   {% endif %}
   {% if page.collection == 'tashan' %}
     {% assign credit = page.author | default: '未署名' %}
+    {% if page.study_mode == 'reference' %}{% assign credit = page.source %}{% endif %}
     {% assign summary = page.description | default: page.note | default: page.source | default: '他山 · 选读' %}
   {% endif %}
   {% if page.collection == 'tashan' and page.kind == 'notes' %}
@@ -53,6 +54,10 @@
   {% endif %}
   <link rel="stylesheet" href="{{ '/assets/reader.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <link rel="stylesheet" href="{{ '/assets/study-media.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  {% if page.study_mode == 'reference' %}
+  <link rel="stylesheet" href="{{ '/assets/report.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script src="{{ '/assets/report.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+  {% endif %}
   <script src="{{ '/assets/study-media.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <link rel="stylesheet" href="{{ '/assets/vignette.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <script src="{{ '/assets/vignette.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

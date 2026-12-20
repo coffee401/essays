@@ -12,7 +12,11 @@
     const showReference=()=>{if(/^#ref-\d+$/.test(location.hash))fold.open=true;};
     showReference();addEventListener('hashchange',showReference);
   }
-  const paragraphs=[...block.querySelectorAll('p')].filter(p=>!refs?.contains(p)&&!p.matches('.appendix-credit'));
+  const report=block.closest('.report');
+  const paragraphs=[...block.querySelectorAll('p')].filter(p=>!refs?.contains(p)&&!p.matches('.appendix-credit')&&!(report&&p.closest('.bibliography')));
+  // Index report rows as reading positions without making them clippable paragraphs.
+  const positions=report?[...block.querySelectorAll(':scope > p,.study-table tr,figure.study-image,h2,h3,h4')]:paragraphs;
+  if(report)positions.forEach((node,i)=>{if(!node.matches('p')&&!node.id)node.id='row-'+i;});
   const title=document.querySelector('.piece-head h1').textContent;
   const url=location.pathname.replace(/index\.html$/,'');
   const keyFor=p=>{
@@ -151,7 +155,7 @@
   }
   const heads=[...block.querySelectorAll('h2,h3,h4')];
   heads.forEach((h,i)=>h.id='section-'+(i+1));
-  const chars=block.textContent.replace(/\s/g,'').length;
+  const chars=block.textContent.replace(/\s/g,'').length-(report?.querySelector('.bibliography')?.textContent.replace(/\s/g,'').length||0);
   const long=chars>=4000||paragraphs.length>=90;
   // For undivided prose, provide landmarks using the author's opening words.
   // Do not add headings to the article or change the original paragraph IDs.
@@ -185,7 +189,8 @@
       // The printed chapter heading already carries its own number in some books.
       if(!h.matches('p'))link.textContent=label(h).replace(/^(?:[一二三四五六七八九十百]+|[0-9]+)[、.．\s]+(?=\S)/,'');
       if(groups.has(h))link.setAttribute('aria-label','附录 · '+link.title);
-      else if(!appendix)link.dataset.number=String(i+1).padStart(2,'0');
+      else if(report && h.dataset.chapter)link.dataset.number=h.dataset.chapter;
+      else if(!report && !appendix)link.dataset.number=String(i+1).padStart(2,'0');
     }else link.onclick=()=>$('outline').close();
     return link;
   }
@@ -247,8 +252,8 @@
   tools.className='reading-details';
   if(long){
     const time=document.createElement('span');
-    time.textContent='约 '+Math.ceil(chars/400)+' 分钟';
-    time.title='按每分钟约 400 字估算';
+    time.textContent=chars>40000?'约 '+(chars/10000).toFixed(1)+' 万字':'约 '+Math.ceil(chars/400)+' 分钟';
+    time.title=chars>40000?'含图表文字，不计篇末来源目录':'按每分钟约 400 字估算';
     tools.append(time);
   }
   const pin=document.createElement('button'), resume=document.createElement('button');
@@ -346,7 +351,7 @@
   }
   block.onclick=e=>{
     const p=e.target.closest('p');
-    if(!p || refs?.contains(p) || !panel.hidden || e.target.closest('a,button') || getSelection()?.toString())return;
+    if(!p || (report&&p.closest('.bibliography')) || refs?.contains(p) || !panel.hidden || e.target.closest('a,button') || getSelection()?.toString())return;
     if(clipping){toggle(p);return;}
     point(pointed===p?null:p);
     progress();remember();
@@ -367,8 +372,8 @@
     const pct=distance?Math.min(100,Math.max(0,100*scrollY/distance)):100;
     const floating=ribbon.getBoundingClientRect().top<1;
     const line=innerHeight*.35+Math.max(0,useHeight-r.bottom);
-    const i=Math.min(paragraphs.length-1,firstAfter(paragraphs,line,'bottom'));
-    reading=paragraphs[i];
+    const i=Math.min(positions.length-1,firstAfter(positions,line,'bottom'));
+    reading=positions[i];
     if(layout||index!==i)trackingTall=reading?.getBoundingClientRect().height>innerHeight*.6;
     index=i;
     if(landmarks.length)trackSection(line);

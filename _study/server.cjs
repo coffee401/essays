@@ -56,6 +56,9 @@ function metadataOnly(dir,old,doc){
     preamble=preamble.replace(/^revisits:.*\n/m,'')+model.revisitLine(doc);
   return Buffer.from(preamble+original.slice(end+1));
 }
+function editable(item){
+  ensure(!item||!model.isReference(item),'这篇报告有专门排版，书房仅供阅读和导出。请在「导出文章」中选择 Word 或 PDF。');
+}
 function plan(dir,doc,action){
   const writing=action==='publish';
   ensure(['publish','withdraw','delete'].includes(action),'操作无效。');
@@ -64,6 +67,7 @@ function plan(dir,doc,action){
   const all=catalog(dir);
   const old=all.find(x=>x.section===section&&x.slug===slug);
   ensure(old?old.revision===doc.revision:!doc.revision&&writing,'这篇文章的线上版本已变动。请保留草稿，重新从书房打开已发布版本。');
+  editable(old);editable(doc);
   if(writing)ensure(!all.some(x=>x.section===section&&x.slug!==slug&&x.title===doc.title.trim()),'本栏已有同名文章。请从目录打开原文修改，或另取篇名。');
   const files={},remove=[];
   const key='_'+section+'/'+slug+'.html',folder='assets/uploads/'+section+'/'+slug+'/';
@@ -148,7 +152,9 @@ function makeServer({repo,dir=root,store,open=false}){
       case 'list':return catalog(dir);
       case 'read':{
         await owner();
-        return source(catalog(dir).find(it=>it.key===payload.key));
+        const item=catalog(dir).find(it=>it.key===payload.key);
+        editable(item);
+        return source(item);
       }
       case 'export':{
         const {head}=await owner();

@@ -513,6 +513,54 @@ test('导出每次验证站主身份，拦截无会话、跨域、换号、断�
   assert.deepEqual(f.commits,[]);
 });
 
+test('标记为参考文稿的他山报告可以导出，无法误入普通编辑器或覆盖排版',async t=>{
+  const f=fixture(t);
+  const key='_tashan/first.html';
+  const raw=model.front(reading()).replace('kind:','study_mode: "reference"\nkind:')+'<p>手工排版</p>';
+  f.write(key,raw);
+  const [{revision}]=catalog(f.dir),doc=reading({revision});
+  const call=await f.start();
+  assert.match((await call('read',{key})).body.error,/仅供阅读和导出/);
+  for(const action of ['publish','withdraw','delete']){
+    assert.match((await call('publish',publish(doc,action))).body.error,/仅供阅读和导出/);
+  }
+  assert.deepEqual(f.commits,[]);
+  const exported=await call('export',{base:head,format:'docx',items:[{key,revision}]});
+  assert.equal(exported.body[0].sourceText,raw);
+  const blocks=Array(6100).fill({type:'p',text:'摘记。'});
+  assert.doesNotThrow(()=>model.check(reading({study_mode:'reference',blocks})));
+  assert.throws(()=>model.check(reading({blocks})),/分篇导入/);
+});
+
+test('参考文稿保留正文和表格外链，忽略失配链接及非 HTTP(S) 网址',async()=>{
+  const {wordFiles}=await import('./word-export.mjs');
+  const prior=global.Study;
+  const mark={at:6,label:'[S001]',href:'https://example.org/?a=1&b=2'};
+  const marks=[mark,{at:13,label:'乙',href:'javascript:alert(0)'},{...mark,at:13}];
+  const value='[S001][S001] 乙';
+  const blocks=[{type:'p',text:value,marks},
+    {type:'table',layout:'reference',rows:[['出处'],[value]],marks:[[],[marks]]}];
+  const doc=reading({study_mode:'reference',blocks});
+  const target={type:'h2',text:'原文',target:'section-2'};
+  const pointer={type:'p',text:'参见',marks:[{at:0,label:'参见',href:'#section-2'}]};
+  const local=reading({study_mode:'reference',blocks:[pointer,target]});
+  assert.equal(model.body(local),'<p><a href="#section-2">参见</a></p>\n<h2 id="section-2">原文</h2>');
+  const html=model.body(doc);
+  assert.equal(html.split('href="https://example.org/?a=1&#38;b=2"').length,3);
+  assert.ok(html.includes('[S001]<a')&&html.includes('<th>出处</th>')&&!html.includes('javascript:'));
+  try{
+    global.Study=model;
+    const files=new Map(await wordFiles(doc));
+    assert.equal(files.get('word/document.xml').split('<w:hyperlink ').length,3);
+    const rels=files.get('word/_rels/document.xml.rels');
+    assert.equal(rels.split('Target="https://example.org/?a=1&amp;b=2"').length,3);
+    assert.ok(!rels.includes('javascript:'));
+    const localXML=new Map(await wordFiles(local)).get('word/document.xml');
+    assert.match(localXML,/<w:hyperlink w:anchor="item2">/);
+    assert.match(localXML,/<w:bookmarkStart w:id="2" w:name="item2"\/>/);
+  }finally{if(prior===undefined)delete global.Study;else global.Study=prior;}
+});
+
 test('Word 保留署名、正文、重读、原生表格、图像和合法中文文件名',async()=>{
   const {archive}=await import('./archive.mjs');
   const {wordFiles}=await import('./word-export.mjs');

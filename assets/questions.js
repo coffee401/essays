@@ -16,13 +16,14 @@
     }
     nav.append(a);
   }
-  const refs=text.querySelector('.bibliography:not(.image-source)');
+  const report=entry.classList.contains('report');
+  const refs=!report&&text.querySelector('.bibliography:not(.image-source)');
   // Match a cited short title to the live outline. The manuscript stays readable
   // in print and in the study, even if a section is renamed or moved.
   const appendix=text.querySelector('h2.appendix');
   if(appendix){
     const sections=new Map();
-    for(const heading of text.querySelectorAll('h2')){
+    for(const heading of text.querySelectorAll(report?'h2,h3,h4':'h2')){
       if(heading===appendix)break;
       if(heading.dataset.nav)sections.set(heading.dataset.nav,heading);
     }
@@ -81,7 +82,10 @@
   }
 
   const topics=text.querySelectorAll('h2.topic');
-  if(topics.length){
+  if(report){
+    for(const h of text.querySelectorAll('h2[data-route]'))part(h.dataset.route,h);
+    part('读后问答',appendix,text.querySelectorAll('.question').length,'问');
+  }else if(topics.length){
     for(const h of topics)part(h.dataset.nav||h.textContent,h);
   }else{
     part('正文',text.querySelector('p'));

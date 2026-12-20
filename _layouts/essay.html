@@ -20,7 +20,7 @@ layout: default
   {% assign has_questions = true %}
 {% endif %}
 {% if has_questions and content contains '<h2 class="topic"' %}{% assign by_topic = true %}{% endif %}
-<article class="paper entry{% if by_topic %} by-topic{% endif %}{% if has_questions %} with-questions{% endif %}{% if page.kind == 'notes' %} notebook{% endif %}">
+<article class="paper entry{% if page.study_mode == 'reference' %} report{% endif %}{% if by_topic %} by-topic{% endif %}{% if has_questions %} with-questions{% endif %}{% if page.kind == 'notes' %} notebook{% endif %}">
   <header class="piece-head">
     <button type="button" class="vignette" data-mood="{{ page.mood | default: 'sun' | escape }}" aria-label="轻点插画"></button>
     <h1{% if page.title contains '？先' %} class="compound"{% endif %}>{{ page.title | escape | replace: "？先", '？<br class="title-pause">先' }}</h1>
@@ -45,7 +45,7 @@ layout: default
       {% assign first_author = page.author | replace: ' × ', ' 和 ' | split: ' 和 ' | first %}
       {% if first_author == site.author %}<span><a href="{{ '/about/' | relative_url }}" rel="author"><bdi class="penname">{{ site.author | escape }}</bdi></a>{{ page.author | remove_first: site.author | escape }}</span>{% else %}<span>{{ page.author | escape }}</span>{% endif %}
     </p>
-    {% else %}
+    {% elsif page.study_mode != 'reference' or page.author %}
     <p class="ts-credits">
       <span>原作者 <bdi>{{ page.author | default: '未署名' | escape }}</bdi></span>
       {% if page.translator and page.translator != '' %}<span>译者 <bdi>{{ page.translator | escape }}</bdi></span>{% endif %}

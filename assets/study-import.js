@@ -87,6 +87,33 @@ window.StudyImport=(()=>{
     check(d);
     return d;
   }
+  // A range locates even a repeated citation without searching by label.
+  function sourceMarks(node){
+    const marks=[];
+    for(const a of node.querySelectorAll('a[href]')){
+      const href=a.getAttribute('href');
+      if(!Study.sourceLink(href))continue;
+      const range=node.ownerDocument.createRange();
+      range.selectNodeContents(node);range.setEndBefore(a);
+      marks.push({at:range.toString().length,label:a.textContent,href});
+    }
+    return marks.length?marks:undefined;
+  }
+  // A4 cannot accommodate a dozen columns. Repeat the row key and column
+  // headings across balanced groups of at most six columns for both formats.
+  function paperTables(node){
+    const rows=Array.from(node.querySelectorAll('tr'),tr=>Array.from(tr.cells));
+    const n=rows.reduce((max,row)=>Math.max(max,row.length),0);
+    if(!n)return [];
+    const groups=Math.max(1,Math.ceil((n-1)/5)),step=Math.ceil((n-1)/groups);
+    return Array.from({length:groups},(_,i)=>{
+      const start=1+i*step;
+      const cells=rows.map(row=>[row[0],...row.slice(start,start+step)]);
+      return {type:'table',layout:'reference',
+        rows:cells.map(row=>row.map(c=>c?.textContent||'')),
+        marks:cells.map(row=>row.map(c=>c&&sourceMarks(c)))};
+    });
+  }
   // Reopen the site's original Markdown, the hand-typeset report or the generated HTML format.
   async function published(entry){
     const {sourceText,section,revision,slug,key}=entry;
@@ -117,6 +144,11 @@ window.StudyImport=(()=>{
         const text=n.textContent;
         if(n.matches('p,h2,h3,h4,blockquote')){
           const b={type:n.matches('blockquote')?'quote':n.localName,text};
+          if(Study.isReference(d)){
+            b.marks=sourceMarks(n);
+            if(Study.sourceTarget(n.id))b.target=n.id;
+            if(/^src-[A-Z]\d+$/.test(n.id))b.ref=n.id.slice(4);
+          }
           if(n.querySelector('span.math'))b.math=Array.from(n.querySelectorAll('span.math'),m=>m.textContent);
           if(n.className)b.style=n.className;
           if(n.matches('h2[data-nav],h3[data-nav],h4.question[data-nav]'))b.shortTitle=n.dataset.nav;
@@ -137,6 +169,7 @@ window.StudyImport=(()=>{
         }else if(n.matches('figure')){
           const img=n.querySelector('img');
           const b={width:img.width,height:img.height,caption:n.querySelector('figcaption')?.textContent||'',size:n.dataset.size||'normal',alt:img.alt};
+          if(Study.isReference(d)&&Study.sourceTarget(n.id))b.target=n.id;
           if(n.dataset.chart){
             d.blocks.push({...b,type:'chart',heading:n.querySelector('strong').textContent,no:+n.dataset.chart});
           }else{
@@ -144,6 +177,7 @@ window.StudyImport=(()=>{
             d.blocks.push({...b,type:'image',raw:await asset(original,'../../'),thumb:src===original?'':await asset(src,'../../')});
           }
         }else if(n.matches('.study-table')){
+          if(Study.isReference(d)){d.blocks.push(...paperTables(n));continue;}
           const table={type:'table',rows:Array.from(n.querySelectorAll('tr'),tr=>Array.from(tr.cells,c=>c.textContent))};
           if(n.dataset.layout==='notes')table.layout=n.querySelector('table.topic-jumps')?'jump':'notes';
           d.blocks.push(table);
