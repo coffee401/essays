@@ -1,0 +1,79 @@
+/* A cover is always the same print in the editor and on the shelf. */
+.painting[data-style="paper"]{
+  color:#574635;background:radial-gradient(ellipse at 68% 54%,#fbf6e9,transparent 52%),
+  linear-gradient(115deg,#f2ebdc,#f9f5ec 43%,#ece4d3)
+}
+.sun-paper{height:100%;width:100%;display:block}
+[data-surface="paper"] .scene::before,[data-surface="paper"] .scene::after,
+[data-surface="art"] .scene::before,[data-surface="photo"] .scene::before{display:none}
+[data-theme="night"] .painting[data-style="paper"]{
+  color:#d9cca9;background:radial-gradient(ellipse at 70% 61%,#303735,transparent 56%),linear-gradient(130deg,#202727,#343832)
+}
+.painting[data-style="photo"]{background:linear-gradient(120deg,#f4ead7,#fffaf3)}
+.scene .painting[data-style="photo"] img{
+  left:auto;right:0;width:64%;height:100%;object-fit:cover;
+  mask-image:linear-gradient(to right,transparent,#000 22%)
+}
+.scene .painting[data-style="art"]{background:#f8efd9}
+.scene .painting[data-style="art"] img{object-fit:cover;object-position:right center}
+.scene .painting[data-style="art"]:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,#fff4de73 0%,#fff3de94 27%,transparent 49%)
+}
+.vista .slide{width:100%;max-width:100%}
+.vista .slide span{white-space:nowrap}
+.vista .slide cite{display:block;max-width:calc(100% + .41em);width:fit-content;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.vista .slide span.fine-line{font-size:clamp(.88rem,1.65vw,1.35rem)}
+.vista[data-surface="paper"] .slide span{letter-spacing:.075em}
+.vista[data-surface="paper"] .quotes{color:#ac4c2c}
+[data-theme="night"] .vista[data-surface="paper"] .quotes{color:var(--tint)}
+@media(min-width:741px){
+  .vista[data-surface="art"] .slide,.vista[data-surface="photo"] .slide{color:#30291f}
+  [data-theme=night] .vista[data-surface] .slide{color:#fff4df}
+  .vista[data-surface=paper] .slide span:not(.wide-line){font-size:clamp(1.1rem,2.05vw,1.88rem)}
+}
+@media(max-width:740px){
+  .vista .painting[data-style="paper"]{width:150%;right:-6%}
+  .vista .painting[data-style="photo"]{width:100%}
+  .vista .painting[data-style="photo"] img{width:100%;mask-image:none}
+  .vista .painting[data-style="art"]:after{display:none}
+  .vista .slide span{font-size:min(1.29rem,6.5vw)}
+  .vista .slide span.wide-line{font-size:min(1.26rem,5.9vw)}
+  .vista .slide span.fine-line{font-size:min(1.18rem,5.08vw)}
+  .vista .slide cite.long-cite{font-size:min(.87rem,3.65vw)}
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=on] .paper-swifts{animation:cross-haze 14s ease-in-out both}
+  [data-motion=on] .sun-echo{animation:sun-echo 3.8s ease-in-out infinite alternate;transform-origin:845px 255px}
+}
+@keyframes cross-haze{from{transform:translate(-5px,2px)}to{transform:translate(120px,-38px)}}
+@keyframes sun-echo{0%{opacity:.48;transform:scaleX(.86)}100%{opacity:.95;transform:scaleX(1.1)}}
+/* Proof frame, scaled to the full 3.05:1 spread, independent of the desk width. */
+body.cover-proof{margin:0;overflow:hidden;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif}
+.cover-proof .plate{isolation:isolate;position:relative;aspect-ratio:3.05;background:#f8ead3;color:#352e21;display:flex;align-items:center}
+.cover-proof .scene,.cover-proof .painting,.cover-proof img{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.cover-proof .scene{z-index:-1}
+.cover-proof .excerpt{width:36%;margin-left:5.6%;font-weight:560}
+.cover-proof .excerpt b{display:block;height:.5em;font:normal 7vw/.92 Georgia,serif;color:var(--tint)}
+.cover-proof .slide span{white-space:nowrap;display:block;font-size:2.3vw;line-height:1.8;letter-spacing:.045em}
+.cover-proof .slide span.wide-line{font-size:2.12vw}
+.cover-proof .slide span.fine-line{font-size:1.92vw}
+.cover-proof cite{font-weight:600;font-size:1.4vw;line-height:2;font-style:normal;display:block;color:var(--tint);margin:1.17em 0 0 -.4em;letter-spacing:.075em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cover-proof cite.long-cite{font-size:1.29vw}
+[data-theme=night] .cover-proof .plate{--tint:#ffd2aa!important;color:#fff4df}
+[data-theme=night] .cover-proof .scene:after{position:absolute;content:"";inset:0;background:linear-gradient(90deg,#191a16e6 6%,#191a16ad 38%,#1f25354d 72%)}
+
+/* Keep the same warm paper and vermilion ink across the five opening spreads. */
+.vista,.cover-proof .plate{--tint:#a54d2c!important}
+:is(.vista,.cover-proof .plate) .painting[data-style="art"] img{filter:saturate(.9) sepia(.055)}
+.vista .scene{user-select:none;-webkit-user-select:none}
+@media(hover:hover) and (pointer:fine){
+  .vista .scene{cursor:grab}
+  .vista .scene:active{cursor:grabbing}
+}
+@media(max-width:740px){
+  .vista .passage{padding:clamp(19px,4vw,26px) 0 0}
+  .vista .slide span:not(.wide-line){font-size:clamp(1.17rem,4.9vw,1.43rem)}
+  .vista .slide cite{margin-top:.8em}
+  .vista .quotes{height:.5em}
+}

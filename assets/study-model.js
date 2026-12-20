@@ -29,6 +29,11 @@
           catch{throw Error('「重读时」的格式无法识别，请检查原稿。');}
           continue;
         }
+        if(p?.[1]==='cover'){
+          try{meta.cover=JSON.parse(p[2]);}
+          catch{if(!catalog)throw Error('卷首设置的格式无法识别，请检查原稿。');}
+          continue;
+        }
         if(!p||!fields.includes(p[1]))continue;
         let v=p[2].trim();
         if(v.startsWith('"')){try{v=JSON.parse(v);}catch{}}
@@ -50,11 +55,35 @@
   const ensure=(ok,msg)=>{if(!ok)throw Error(msg);};
   const validDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s);
   const today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
+  const volume=typeof module!=='undefined'&&module.exports&&typeof require==='function'?require('./volume.js'):root.Volume;
+  const rasterData=data=>typeof data==='string'&&/^data:image\/(png|webp|jpeg|gif|avif);base64,[a-zA-Z0-9+/]+={0,2}$/.test(data);
+  const quoteText=c=>(c.quote||'').trim().replace(/\r\n?/g,'\n');
+  function checkCover(d,final){
+    const c=d.cover;
+    if(c===undefined)return;
+    ensure(!isOther(d),'首页卷首只用于随笔。');
+    ensure(c&&typeof c==='object'&&!Array.isArray(c)&&['off','original','art','paper','photo'].includes(c.style),'请检查卷首样式。');
+    for(const k of ['quote','season','scene','image'])ensure(c[k]===undefined||typeof c[k]==='string','请检查卷首设置。');
+    ensure(!c.season||['spring','summer','autumn','winter'].includes(c.season),'请选择卷首的季节。');
+    ensure(c.featured===undefined||typeof c.featured==='boolean','请检查卷首推荐状态。');
+    ensure(c.featuredAt===undefined||(Number.isSafeInteger(c.featuredAt)&&c.featuredAt>=0),'请检查卷首推荐时间。');
+    ensure(!c.image||rasterData(c.image),'卷首请使用本机图片。');
+    if(!final)return;
+    ensure(d.slug!=='sunny-seat'||c.style==='original','《晴天请这边坐》固定使用湖畔长椅作为首幅。');
+    if(c.style==='off')return;
+    if(c.style==='original')ensure(volume&&Object.hasOwn(volume.originals,d.slug),'这篇文章没有专属卷首，请选择插画库或文字卷首。');
+    if(c.style==='art')ensure(volume?.art.some(a=>a.id===c.scene),'请从插画库选择一幅画。');
+    if(c.style==='photo')ensure(c.image,'请上传卷首图片。');
+    const quote=quoteText(c);
+    ensure([...quote.replace(/\n/g,'')].length<=28,'卷首摘句请控制在 28 字以内。');
+    ensure(quote.split('\n').length<=2,'卷首摘句最多两行。');
+  }
   function check(d,final=false){
     ensure(d&&['essays','tashan'].includes(d.section)&&safeSlug(d.slug)&&safeSlug(d.id),'无法辨认稿件或栏目。');
     ensure(Array.isArray(d.blocks)&&d.blocks.length<6000,'请检查正文格式或分篇导入。');
     for(const key of fields)ensure(d[key]==null||typeof d[key]==='string','请检查稿件信息。');
     ensure(!d.kind||['link','full','excerpt','notes'].includes(d.kind),'请选择收录方式。');
+    checkCover(d,final);
     if(d.revisits!==undefined){
       ensure(Array.isArray(d.revisits)&&d.revisits.every(n=>n&&typeof n.date==='string'&&typeof n.text==='string'),'请检查「重读时」的日期和文字。');
       ensure(!d.revisits.length||!isOther(d),'「重读时」只用于自己的随笔。');
@@ -65,7 +94,7 @@
         ensure(['small','normal','wide'].includes(b.size)&&[b.width,b.height].every(n=>Number.isInteger(n)&&n>=1&&n<=50000),'请核对插图尺寸。');
         if(b.type==='chart')ensure(d.slug==='game-theory'&&isOther(d)&&Number.isInteger(b.no)&&b.no>=1&&b.no<=9,'图解编号有误。');
         else {
-          for(const data of [b.raw,b.thumb].filter(Boolean))ensure(typeof data==='string'&&/^data:image\/(png|webp|jpeg|gif|avif);base64,[a-zA-Z0-9+/]+=*$/.test(data),'不支持此图片格式，请改用 PNG 或 JPG。');
+          for(const data of [b.raw,b.thumb].filter(Boolean))ensure(rasterData(data),'不支持此图片格式，请改用 PNG 或 JPG。');
           ensure(b.raw,'图片不完整，请重新导入。');
         }
       }else if(b.type==='table'){
@@ -129,6 +158,16 @@
       attrs=' class="'+b.style+'"';
       if(b.style==='term')s=s.replace(/^([^：]+：)/,'<strong>$1</strong>');
     }
+    if(tag==='p'&&Array.isArray(b.emphasis)&&!b.math&&!b.ref&&b.style!=='term'){
+      let pos=0,rich='';
+      for(const term of b.emphasis){
+        if(!term||typeof term!=='string')continue;
+        const i=b.text.indexOf(term,pos);if(i<0)continue;
+        rich+=plain(b.text.slice(pos,i))+'<strong>'+plain(term)+'</strong>';pos=i+term.length;
+      }
+      if(pos)s=rich+plain(b.text.slice(pos));
+    }
+    if(tag==='h2'&&!b.style&&b.shortTitle)attrs=' data-nav="'+esc(b.shortTitle)+'"';
     if(tag==='h2'&&b.style==='topic'){
       attrs=' class="topic"'+(b.shortTitle?' data-nav="'+esc(b.shortTitle)+'"':'');
       s=s.replace(/^(\d{2}　)([^　]+　)/,'<span><i>$1</i>$2</span>');
@@ -145,7 +184,17 @@
     }else if(b.cite)s=s.replace(/\[(\d+(?:,\d+)*)\]/g,(_,list)=>'<sup class="ref">['+list.split(',').map(n=>'<a href="#ref-'+n+'" aria-label="参考文献 '+n+'">'+n+'</a>').join(',')+']</sup>');
     return '<'+tag+attrs+'>'+s+'</'+tag+'>';
   }
-  function render(b,resolve){
+  function render(b,resolve,anchors){
+    if(b.type==='table'&&['jump','notes'].includes(b.layout)){
+      const jumps=b.layout==='jump';
+      const rows=b.rows.map((row,i)=>'<tr>'+row.map((v,j)=>{
+        if(!i)return '<th scope="col">'+plain(v)+'</th>';
+        const label=!j||jumps?'':' data-label="'+esc(b.rows[0][j]||'')+'"';
+        const id=jumps&&j===1?anchors?.get(v):0;
+        return '<td'+label+'>'+(id?'<a href="#section-'+id+'">'+plain(v)+'</a>':plain(v))+'</td>';
+      }).join('')+'</tr>').join('');
+      return '<div class="study-table" data-layout="notes" tabindex="0"><table'+(jumps?' class="topic-jumps"':'')+'><tbody>'+rows+'</tbody></table></div>';
+    }
     if(b.type==='table')return '<div class="study-table" tabindex="0"><table><tbody>'+b.rows.map(row=>'<tr>'+row.map(c=>'<td>'+plain(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
     if(!['image','chart'].includes(b.type))return textBlock(b);
     const [href,src]=resolve(b);
@@ -160,14 +209,21 @@
   function body(d,resolve){
     if(isLink(d))return '';
     let bib=false,mistake=false,out=[];
+    const anchors=new Map(),linked=d.blocks.some(b=>b.type==='table'&&b.layout==='jump');
+    let heading=0;
+    if(linked)d.blocks.filter(b=>['h2','h3'].includes(b.type)&&b.text.trim()).forEach((b,i)=>{
+      if(b.type==='h2'&&b.shortTitle)anchors.set(b.shortTitle,i+1);
+    });
     for(const b of d.blocks){
       if(b.text!==undefined&&!b.text.trim())continue;
       const list=b.style==='mistake'&&!b.ref;
       if(mistake&&!list)out.push('</ol>');
-      if(bib!==!!b.ref){bib=!bib;out.push(bib?'<div class="bibliography">':'</div>');}
+      if(bib!==!!b.ref){bib=!bib;out.push(bib?'<div class="bibliography'+(b.imageSource?' image-source':'')+'">':'</div>');}
       if(list&&!mistake)out.push('<ol class="mistakes">');
       mistake=list;
-      out.push(list?'<li>'+render(b,resolve)+'</li>':render(b,resolve));
+      let html=render(b,resolve,anchors);
+      if(linked&&(b.type==='h2'||b.type==='h3'))html=html.replace('>',' id="section-'+(++heading)+'">');
+      out.push(list?'<li>'+html+'</li>':html);
     }
     if(mistake)out.push('</ol>');
     if(bib)out.push('</div>');
@@ -181,6 +237,21 @@
     const notes=d.revisits.map(n=>'{"date":'+yaml(n.date)+',"text":'+yaml(n.text.trim())+'}');
     return 'revisits: ['+notes.join(',')+']\n';
   }
+  // A draft photo is never copied into YAML or a Markdown text export.
+  // The local publisher supplies a content-addressed image URL instead.
+  function coverLine(d){
+    const c=d.cover;
+    if(!c||isOther(d)||d.slug==='sunny-seat')return '';
+    const meta={style:c.style};
+    if(c.style!=='off'){
+      if(c.style==='art')meta.scene=c.scene;
+      if(c.style==='photo'&&c.image?.startsWith('/essays/assets/uploads/essays/'+d.slug+'/'))meta.image=c.image;
+      if(quoteText(c))meta.quote=quoteText(c);
+      if(c.season)meta.season=c.season;
+      if(c.featured){meta.featured=true;meta.featuredAt=c.featuredAt||0;}
+    }
+    return 'cover: {'+Object.entries(meta).map(([key,value])=>yaml(key)+':'+yaml(value)).join(',')+'}\n';
+  }
   function front(d){
     const meta={title:d.title.trim(),date:d.date,mood:d.mood,description:summary(d)};
     if(isOther(d)){
@@ -192,9 +263,9 @@
       meta.sample=false;
       if(d.series){meta.series=d.series;meta.part=Number(d.part)||1;}
     }
-    return '---\n'+Object.entries(meta).map(([k,v])=>k+': '+(k==='date'?v:yaml(v))).join('\n')+'\n'+revisitLine(d)+'render_with_liquid: false\n---\n';
+    return '---\n'+Object.entries(meta).map(([k,v])=>k+': '+(k==='date'?v:yaml(v))).join('\n')+'\n'+coverLine(d)+revisitLine(d)+'render_with_liquid: false\n---\n';
   }
-  const api={fields,moods,today,revisitLine,safeSlug,esc,plain,link,isOther,isLink,isNotes,noteStyles,path,header,lines,check,body,render,chartPath,front,summary};
+  const api={fields,moods,today,coverLine,revisitLine,safeSlug,esc,plain,link,isOther,isLink,isNotes,noteStyles,path,header,lines,check,body,render,chartPath,front,summary};
   if(typeof module!=='undefined')module.exports=api;
   else root.Study=api;
 })(globalThis);

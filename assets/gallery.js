@@ -1,24 +1,27 @@
 (() => {
   'use strict';
-  const $=id=>document.getElementById(id);
   const root=document.documentElement;
-  const box=document.querySelector('.vista');
-  if (!box) return;
-  const sheets=[...box.querySelectorAll('.slide')];
-  if (!sheets.length) {box.hidden=true;return;}
-  const scene=box.querySelector('.scene');
+  const box=document.querySelector('.vista'), V=window.Volume;
+  if(!box||!V)return;
+  const scene=box.querySelector('.scene'), display=box.querySelector('.slides');
   const artwork=window.makeLandscape(box.querySelector('.weather'));
-  const chooser=$('choose'), toggle=$('auto-quote'), display=box.querySelector('.slides');
-  const count=sheets.length, number=i=>String(i).padStart(2,'0');
   const still=()=>root.dataset.motion==='off';
+  const pieces=[...document.querySelectorAll('#shelf li')].map(row=>{
+    const a=row.querySelector('a'), slug=row.dataset.slug;
+    let cover;
+    if(row.dataset.cover){try{cover=JSON.parse(row.dataset.cover);}catch{}}
+    return {slug,cover,href:a.href,title:a.querySelector('.row-title').textContent,
+      description:a.querySelector('.row-note').textContent};
+  });
+  let cards=[],sheets=[],count=0;
   const wrap=i=>(i%count+count)%count;
-  const url=i=>box.dataset.base+sheets[wrap(i)].dataset.sheet+'.webp';
   const duration=3000;
-  let now=0, target=0, ticket=0, auto=true, reading=false, visible=true, swiping=false;
-  let timer, prefetch, touch;
+  let now=0, target=0, ticket=0, auto=box.dataset.autoplay!=='off', reading=false, hovering=false, visible=true, swiping=false;
+  let timer, prefetch, touch, lastDate;
   const cache=new Map();
   function fetchSheet(i) {
-    const src=url(i);
+    const src=cards[wrap(i)].src;
+    if(!src)return Promise.resolve(null);
     if(!cache.has(src)) {
       const ready=new Promise((resolve,reject)=>{
         const img=new Image();
@@ -27,7 +30,7 @@
         img.src=src;
       });
       cache.set(src,ready);
-      if(cache.size>6) cache.delete(cache.keys().next().value);
+      if(cache.size>6)cache.delete(cache.keys().next().value);
     }
     return cache.get(src);
   }
@@ -40,103 +43,117 @@
   }
   function schedule(){
     clearTimeout(timer);
-    const run=auto && !still() && visible && !document.hidden && !reading && !swiping;
-    toggle.hidden=still();
-    toggle.setAttribute('aria-label',toggle.title=auto?'暂停自动翻阅':'自动翻阅');
-    toggle.classList.toggle('stopped',!auto);
-    display.setAttribute('aria-live',auto?'off':'polite');
+    const run=auto && !still() && visible && !document.hidden && !reading && !hovering && !swiping;
+    box.dataset.playback=run?'running':'paused';
+    display.setAttribute('aria-live',run?'off':'polite');
     if(run && count>1)timer=setTimeout(()=>show(now+1,false),duration);
     artwork.resume(!still()&&visible&&!document.hidden);
   }
-  function indicate(i){
-    chooser.value=i+1;
-    chooser.style.setProperty('--percent',(count===1?100:100*i/(count-1))+'%');
-    chooser.setAttribute('aria-valuetext','第 '+(i+1)+' 篇，'+sheets[i].querySelector('cite').textContent);
-    $('folio').textContent=number(i+1);
-  }
   function sync(i){
-    const {scene:key,ink,alt}=sheets[i].dataset;
+    const {scene:key,style,ink,alt}=cards[i];
+    const keepFocus=document.activeElement===sheets[now];
     sheets[now].hidden=true;
     sheets[i].hidden=false;
     now=i;
-    box.dataset.current=key;
+    box.dataset.current=key;box.dataset.surface=style;
     box.style.setProperty('--tint',ink);
     scene.setAttribute('aria-label',alt);
-    indicate(i);
-    artwork.set(key);
-    warm();
-    schedule();
+    box.dataset.position=String(i+1);
+    if(keepFocus)sheets[i].focus({preventScroll:true});
+    artwork.set(key);warm();schedule();
   }
   async function show(i,manual=true){
     clearTimeout(timer);
     const seq=++ticket;
     const j=target=wrap(i);
-    if(j===now && scene.querySelector('.painting:last-of-type').dataset.scene===sheets[j].dataset.scene) {
-      box.removeAttribute('aria-busy');
-      indicate(j);schedule();return;
+    if(j===now){
+      box.removeAttribute('aria-busy');schedule();return;
     }
     box.setAttribute('aria-busy','true');
     let image;
     try{
       image=await fetchSheet(j);
-    }catch(e){
-      if(seq===ticket){
-        target=now;auto=false;
-        indicate(now);schedule();
-        window.essay?.notify(e.message+'，请再试一次');
-      }
-      return;
+    }catch{
+      if(seq!==ticket)return;
+      // An unavailable picture should never take the article out of the rotation.
+      cards[j]={...cards[j],style:'paper',scene:'paper',src:'',alt:'素笺上的日影与飞鸟'};
     }finally{if(seq===ticket)box.removeAttribute('aria-busy');}
     if(seq!==ticket)return;
-    if(!manual && (!auto || still() || reading || swiping || !visible || document.hidden) && j!==now){
+    if(!manual && (!auto || still() || reading || hovering || swiping || !visible || document.hidden)){
       target=now;schedule();return;
     }
-    const {scene:key,top,bottom,alt}=sheets[j].dataset;
-    const paint=document.createElement('div');
-    paint.className='painting';paint.dataset.scene=key;
-    const img=image.cloneNode();
-    img.alt=alt;
-    img.style.height=(100/(bottom-top))+'%';
-    img.style.top=(-top*100/(bottom-top))+'%';
-    paint.append(img);
+    const paint=V.layer(cards[j],image);
     const prior=scene.querySelector('.painting:last-of-type');
-    for (const layer of scene.querySelectorAll('.painting')) if(layer!==prior)layer.remove();
+    for(const layer of scene.querySelectorAll('.painting'))if(layer!==prior)layer.remove();
     prior.getAnimations().forEach(a=>a.cancel());
     scene.insertBefore(paint,scene.querySelector('.weather'));
-    if(!still() && paint.animate){
+    if(!still()&&paint.animate){
       const change=paint.animate([{opacity:0},{opacity:1}],{duration:460,easing:'cubic-bezier(.32,.05,.24,1)'});
       change.onfinish=change.oncancel=()=>prior.remove();
     }else prior.remove();
     sync(j);
   }
-  chooser.max=count;
-  $('total').textContent=number(count);
-  box.querySelector('.pager').hidden=count<2;
-  sync(0);
-  $('next-quote').onclick=()=>show(target+1);
-  $('prev-quote').onclick=()=>show(target-1);
-  chooser.oninput=()=>show(Number(chooser.value)-1);
-  chooser.addEventListener('pointerdown',()=>{
-    swiping=true;schedule();
-    const end=()=>{
-      swiping=false;schedule();
-      removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
-    };
-    addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  function arrange(){
+    const date=new Date();
+    lastDate=date.toDateString();
+    const next=V.choose(pieces,root.dataset.season||'winter',date);
+    if(cards.length===next.length && next.every((c,i)=>c.slug===cards[i].slug&&c.scene===cards[i].scene))return;
+    ++ticket;
+    box.removeAttribute('aria-busy');
+    cards=next;count=cards.length;
+    sheets=cards.map(c=>{const a=V.slide(c);a.hidden=true;return a;});
+    display.replaceChildren(...sheets);
+    if(now!==0){
+      scene.querySelectorAll('.painting').forEach(el=>el.remove());
+      scene.insertBefore(V.layer(cards[0]),scene.querySelector('.weather'));
+    }
+    now=target=0;sync(0);
+  }
+  arrange();
+  new MutationObserver(arrange).observe(root,{attributeFilter:['data-season']});
+  function checkDay(){if(lastDate!==new Date().toDateString())arrange();}
+  addEventListener('pageshow',checkDay);
+  addEventListener('focus',checkDay);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay();});
+  // Proof thumbnails can choose a painting without adding a player to the page.
+  box.addEventListener('volume-select',e=>{
+    const i=e.detail;
+    if(Number.isInteger(i)&&i>=0&&i<count)show(i);
   });
-  toggle.onclick=()=>{auto=!auto;schedule();};
-  // Keep the link still while a keyboard user is about to follow it.
-  display.addEventListener('focusin',e=>{
+  box.addEventListener('focusin',e=>{
     if(e.target.matches(':focus-visible')){reading=true;schedule();}
   });
-  display.addEventListener('focusout',()=>{reading=false;schedule();});
+  box.addEventListener('focusout',e=>{
+    if(!box.contains(e.relatedTarget)){reading=false;schedule();}
+  });
+  display.addEventListener('pointerenter',e=>{
+    if(e.pointerType==='mouse'){hovering=true;schedule();}
+  });
+  display.addEventListener('pointerleave',()=>{hovering=false;schedule()});
   box.addEventListener('keydown',e=>{
-    if(e.target===chooser||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.code==='Space'&&!e.repeat){
+      e.preventDefault();auto=!auto;reading=hovering=false;schedule();return;
+    }
     const nxt={ArrowLeft:target-1,ArrowRight:target+1,Home:0,End:count-1}[e.key];
     if(nxt!==undefined){e.preventDefault();show(nxt);}
   });
+  let drag, suppressTap=false;
+  scene.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='mouse'||e.button!==0)return;
+    drag=e.clientX;suppressTap=false;swiping=true;schedule();scene.setPointerCapture(e.pointerId);
+  });
+  scene.addEventListener('pointerup',e=>{
+    if(drag==null)return;
+    const dx=e.clientX-drag;
+    drag=null;swiping=false;suppressTap=Math.abs(dx)>32;
+    if(suppressTap)show(target+(dx<0?1:-1));else schedule();
+  });
+  scene.addEventListener('lostpointercapture',()=>{
+    if(drag!=null){drag=null;swiping=false;schedule();}
+  });
   box.addEventListener('touchstart',e=>{
-    if(e.target.closest('.pager')||e.touches.length!==1)return;
+    if(e.touches.length!==1){touch=null;swiping=false;schedule();return;}
     touch=e.touches[0];swiping=true;schedule();
   },{passive:true});
   box.addEventListener('touchend',e=>{
@@ -148,6 +165,7 @@
   },{passive:true});
   box.addEventListener('touchcancel',()=>{touch=null;swiping=false;schedule();},{passive:true});
   scene.addEventListener('click',e=>{
+    if(suppressTap){suppressTap=false;return;}
     if(still())return;
     const rect=scene.querySelector('canvas').getBoundingClientRect();
     artwork.tap((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);

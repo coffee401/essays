@@ -36,19 +36,25 @@ function imageFile(data){
   ensure(match&&(ext!=='webp'||buf.toString('ascii',8,12)==='WEBP'),'图片内容与格式不符，请重新导入。');
   return {name:hash(buf).slice(0,32)+'.'+ext,buf};
 }
-// Adding a postscript alone must not convert an existing Markdown essay to HTML.
-function revisitOnly(dir,old,doc){
+// Changes to cover or postscript alone preserve Markdown and handwritten metadata.
+function metadataOnly(dir,old,doc){
   if(!old?.key.endsWith('.md')||old.section!=='essays')return;
   const original=normalize(read(dir,old.key).toString('utf8'));
   const {meta,body}=model.header(original);
-  if(!meta.revisits?.length&&!doc.revisits?.length)return;
+  if(!meta.cover&&!doc.cover&&!meta.revisits?.length&&!doc.revisits?.length)return;
   const blocks=model.lines(body);
   if(JSON.stringify(blocks)!==JSON.stringify(doc.blocks))return;
-  if(model.front({...meta,blocks,revisits:undefined})!==model.front({...doc,revisits:undefined}))return;
+  const base=d=>model.front({...d,blocks,cover:undefined,revisits:undefined});
+  if(base(meta)!==base(doc))return;
   const end=original.indexOf('\n---\n');
   if(end<0)return;
-  const preamble=original.slice(0,end+1).replace(/^revisits:.*\n/m,'');
-  return Buffer.from(preamble+model.revisitLine(doc)+original.slice(end+1));
+  let preamble=original.slice(0,end+1);
+  const prior={...meta,section:doc.section,slug:doc.slug};
+  if(model.coverLine(prior)!==model.coverLine(doc))
+    preamble=preamble.replace(/^cover:.*\n/m,'')+model.coverLine(doc);
+  if(model.revisitLine(prior)!==model.revisitLine(doc))
+    preamble=preamble.replace(/^revisits:.*\n/m,'')+model.revisitLine(doc);
+  return Buffer.from(preamble+original.slice(end+1));
 }
 function plan(dir,doc,action){
   const writing=action==='publish';
@@ -61,30 +67,38 @@ function plan(dir,doc,action){
   if(writing)ensure(!all.some(x=>x.section===section&&x.slug!==slug&&x.title===doc.title.trim()),'本栏已有同名文章。请从目录打开原文修改，或另取篇名。');
   const files={},remove=[];
   const key='_'+section+'/'+slug+'.html',folder='assets/uploads/'+section+'/'+slug+'/';
-  const revised=writing&&revisitOnly(dir,old,doc);
+  const save=data=>{
+    const {name,buf}=imageFile(data),p=folder+name;
+    files[p]=buf;
+    return p;
+  };
+  const page=writing&&doc.cover?.style==='photo'
+    ? {...doc,cover:{...doc.cover,image:'/essays/'+save(doc.cover.image)}} : doc;
+  const revised=writing&&metadataOnly(dir,old,page);
   if(revised)files[old.key]=revised;
   else if(old&&(!writing||old.key!==key))remove.push(old.key);
   if(writing&&!revised){
-    const save=data=>{
-      const {name,buf}=imageFile(data),p=folder+name;
-      files[p]=buf;
-      return '../../'+p;
-    };
     const html=model.body(doc,b=>{
       if(b.type==='chart'){
         const p='../../'+model.chartPath(b);
         return [p,p];
       }
-      const orig=save(b.raw);
-      return [orig,b.thumb?save(b.thumb):orig];
+      const orig='../../'+save(b.raw);
+      return [orig,b.thumb?'../../'+save(b.thumb):orig];
     });
-    files[key]=Buffer.from(model.front(doc)+html+'\n');
+    files[key]=Buffer.from(model.front(page)+html+'\n');
   }
   // Only retire assets referenced by this version, inside this article's own managed folder.
-  if(old&&!revised){
+  if(old){
     const original=read(dir,old.key).toString();
-    const links=new Set(original.match(/assets\/uploads\/(?:essays|tashan)\/[a-z0-9-]+\/[a-z0-9-]+\.(?:png|webp|jpg|avif|gif)/g)||[]);
-    for(const p of links)if(p.startsWith(folder)&&!files[p]&&fs.existsSync(path.join(dir,p)))remove.push(p);
+    const links=new Set();
+    for(const match of original.matchAll(/(?:src|href)="\.\.\/\.\.\/(assets\/uploads\/(?:essays|tashan)\/[a-z0-9-]+\/[a-z0-9-]+\.(?:png|webp|jpg|avif|gif))"/g))links.add(match[1]);
+    if(old.cover?.style==='photo' && /^\/essays\/assets\/uploads\/essays\/[a-z0-9-]+\/[a-f0-9]{32}\.(?:png|webp|jpg|avif|gif)$/.test(old.cover.image))
+      links.add(old.cover.image.slice('/essays/'.length));
+    for(const p of links){
+      if(revised&&revised.includes(p))continue;
+      if(p.startsWith(folder)&&!files[p]&&fs.existsSync(path.join(dir,p)))remove.push(p);
+    }
   }
   const label=writing?(old?'修订':'发表'):action==='withdraw'?'撤回':'删除';
   const title=(writing?doc:old).title.replace(/[\r\n\0]/g,' ').slice(0,180);
@@ -93,7 +107,7 @@ function plan(dir,doc,action){
 function makeServer({repo,dir=root,store,open=false}){
   const token=crypto.randomBytes(32).toString('hex');
   const mime={css:'text/css',html:'text/html',js:'text/javascript',woff2:'font/woff2',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',webp:'image/webp',avif:'image/avif',gif:'image/gif'};
-  const assets=/^assets\/(?:[a-z-]+\.(?:css|js)|sun\.svg|at-the-window\.webp|fonts\/(?:song|kai)\.woff2|tashan\/game-theory\/(?:charts\.js|fig-0[1-9]\.png)|uploads\/(?:essays|tashan)\/[a-z0-9-]+\/[a-z0-9-]+\.(?:jpg|png|avif|gif|webp))$/;
+  const assets=/^assets\/(?:[a-z-]+\.(?:css|js)|sun\.svg|(?:at-the-window|lakeside|folios\/[a-z-]+|editions\/[a-z-]+)\.webp|fonts\/(?:song|kai)\.woff2|tashan\/game-theory\/(?:charts\.js|fig-0[1-9]\.png)|uploads\/(?:essays|tashan)\/[a-z0-9-]+\/[a-z0-9-]+\.(?:jpg|png|avif|gif|webp))$/;
   const disk=id=>{
     ensure(/^[a-f0-9]{24}$/.test(id),'草稿编号有误。');
     return path.join(store,id+'.json');
@@ -162,7 +176,7 @@ function makeServer({repo,dir=root,store,open=false}){
     const uri=req.url.split('?')[0];
     if(req.method==='GET'&&uri.startsWith('/essays/')){
       const p=uri==='/essays/desk/'?'desk/index.html':uri.slice(8);
-      if(!['desk/index.html','desk/proof.html'].includes(p)&&!assets.test(p))return deny();
+      if(!['desk/index.html','desk/proof.html','desk/cover.html','desk/cover.js','desk/spread.html','desk/spread.js'].includes(p)&&!assets.test(p))return deny();
       try {
         const data=read(dir,p);
         res.writeHead(200,{'Content-Type':mime[path.extname(p).slice(1)]});

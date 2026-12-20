@@ -35,7 +35,7 @@ img,svg{display:block}
 .skip:focus{left:10px;z-index:4}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-.mast,.brand,.mast nav,.utilities,.icon,.end,.list-head,.details,.turn,dialog form,#shuffle,.years,.pager,#dots,.ribbon,#clip,#book-list>div{display:flex;align-items:center}
+.mast,.brand,.mast nav,.utilities,.icon,.end,.list-head,.details,.turn,dialog form,#shuffle,.years,#dots,.ribbon,#clip,#book-list>div{display:flex;align-items:center}
 .count,.end,.colophon,.details,.turn span,#match-count,.ribbon,.paired small,.aside,#book-list button,#shuffle,.years,#more,#notice{font:400 .875rem/1.7 var(--sans);letter-spacing:.05em;color:var(--muted)}
 .mast,.end,.turn,dialog form{justify-content:space-between}
 .mast{height:clamp(96px,8.6vw,128px)}
@@ -160,9 +160,9 @@ dialog label{font-size:1.3rem;letter-spacing:.075em;font-weight:600}
 .slide:hover cite:after{transform:scaleX(1)}
 .slide:hover{color:inherit}
 [data-theme=night] .quotes,[data-theme=night] .slide cite{color:#ffd2aa}
-.pager{gap:9px;margin:clamp(10px,2vw,30px) 0 0 -10px}
-.pager button{color:inherit;width:32px;height:35px;display:grid;place-items:center}
-.pager svg,#shuffle svg,.years svg,#clip svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+
+
+#shuffle svg,.years svg,#clip svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
 #dots button{width:auto;padding:0 5px}
 #dots button:after{content:"";width:5px;height:5px;border-radius:10px;background:currentColor;opacity:.32;transition:width .34s,opacity .3s}
 #dots button[aria-pressed=true]:after{background:var(--accent);width:21px;opacity:1}
@@ -260,7 +260,7 @@ dialog .sections a{display:block;border-top:1px solid var(--rule);padding:1rem 0
   .passage{margin-left:4.5%;padding-block:.5rem}
   .slide span{font-size:clamp(1rem,2.05vw,1.26rem)}
   .slide cite{margin-top:.7rem}
-  .pager{margin-top:7px}
+
   .vista{aspect-ratio:2.85}
   .scene img{object-position:22%}
 }
@@ -274,8 +274,8 @@ dialog .sections a{display:block;border-top:1px solid var(--rule);padding:1rem 0
   .quotes{font-size:3.7rem;height:.47em}
   .slide span{font-size:1.29rem;line-height:1.7}
   .slide cite{margin-top:.6rem;font-size:.935rem;color:var(--accent)}
-  .pager{position:absolute;right:-7px;bottom:0;margin:0;gap:2px}
-  .pager button{width:28px}
+
+
   #dots button{padding:0 4px}
   #dots button[aria-pressed=true]:after{width:13px}
   #shuffle,.years{font-size:.8rem;letter-spacing:.015em}
@@ -311,10 +311,10 @@ dialog .sections a{display:block;border-top:1px solid var(--rule);padding:1rem 0
   .utilities .icon{width:31px}
   .slide span{font-size:1.16rem}
   #dots button{padding:0 2px}
-  .pager button{width:24px}
+
   .ribbon{gap:10px}
 }
-@media print{.mast,.end,.ribbon,.turn,.paired,.pager,.breeze{display:none}.paper{width:100%;margin:0}:root{--paper:white;--ink:black;--muted:#333}}
+@media print{.mast,.end,.ribbon,.turn,.paired,.breeze{display:none}.paper{width:100%;margin:0}:root{--paper:white;--ink:black;--muted:#333}}
 .desk #desk-mood{width:100%;border:1px solid var(--rule);padding:.46rem .8rem;margin:.4rem 0;background:var(--paper);color:var(--ink);font:1rem/1.8 var(--sans);height:calc(2.72rem + 2px);display:block}
 .scene::before{background:linear-gradient(90deg,transparent 10%,#ffebcce3 25%,#ffebcce0 32%,transparent 42%);mask-image:linear-gradient(transparent 5%,black 32%,black 68%,transparent 94%)}
 [data-theme=night] .scene::after{background:linear-gradient(90deg,#191a16e6 6%,#191a16d6 34%,#1f25354d 72%)}

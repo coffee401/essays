@@ -112,6 +112,54 @@ window.makeLandscape=function(canvas){
   const petals=['#ffefec','#f9acb8','#ffd4ce','#fde3e6'];
   const amber='#ffd585',gold='#fff4b2';
   const scenes={
+    // The desk's reusable prints have their own lighting and motion.
+    'ink-lake'(t){
+      water(752,183,133,174,t,gold,82);
+      rings(941,271,frac(t/3.5),.66);
+    },
+    'ink-window'(t){
+      dust(t,513,24,361,282,42);
+      glow(747,161,175,'#fff4c7',.13+.11*sin(t*.84));
+    },
+    'ink-road'(t){
+      drift(t,8,maple,662,1216);
+      glow(765,166,133,amber,.12+.1*sin(t));
+    },
+    'ink-train'(t){
+      loop(15,(i,u,v,b)=>{
+        const x=1160-600*frac(t*.14+u),y=332+67*v;
+        stroke(x,y,x+23+21*b,y-4,'#ffefba',.6*sin(PI*(1160-x)/600),1.4);
+      });
+      dust(t,511,183,525,208,23);
+    },
+    'ink-friends'(t){
+      dust(t,621,30,490,296,39);
+      drift(t,6,['#ab9543','#a3ad51','#c3a749'],739,1203);
+    },
+    'ink-rain'(t){
+      loop(121,(i,u,v,b)=>{
+        const y=frac(t*(.68+.66*b)+v)*452-28,x=425+871*u-y*.22;
+        stroke(x,y,x-2-b*2,y+9+b*11,'#effbff',.16+b*.5,.74+b*.55);
+      });
+      loop(9,(i,u,v,b)=>rings(521+665*u,325+74*v,frac(t*(.7+b)+u*14),.23+.18*v));
+    },
+    'ink-flowers'(t){drift(t,17,petals,552,1230,true);},
+    'ink-lamp'(t){dust(t,819,73,320,219,19);glow(978,143,116,amber,.17+.067*sin(2.2*t));},
+    'ink-field'(t){
+      loop(19,(i,u,v,b)=>{
+        const x=455+frac(u+t*.066)*775,y=224+v*160+19*sin(i+t*.8);
+        oval(x,y,3+2*b,.94,'#fff5d5',.7*sin(PI*frac(u+t*.066)),0,-.42+.18*sin(i+t));
+      });
+    },
+    'ink-desk'(t){steam(994,125,t,104,-25,.67);dust(t,548,15,277,309,24);},
+    'ink-city'(t){glow(775,135,103,amber,.18+.12*sin(t*1.23));gleam(1061,243,114,42,t/5+.3);},
+    'ink-stars'(t){
+      loop(41,(i,u,v,b)=>sparkle(488+552*u,177*v,1+2.6*b,pow((1+sin(i+t*1.42))*.5,3)));
+      shootingStar(frac((t+.12)/6)*4,963,35,153);
+      glow(1082,326,51,amber,.17+.1*sin(t*1.9));
+    },
+    paper(){},
+    photo(t){dust(t,530,6,670,386,18);},
     lakeside(t){
       water(615,203,121,77,t,gold);
       const season=document.documentElement.dataset.season;
@@ -218,15 +266,18 @@ window.makeLandscape=function(canvas){
   };
   function respond({x,y,birth}){
     const age=clock-birth,p=age/1.75;
-    if(mode==='meteor'){shootingStar(p,774,29,166);return;}
+    if(mode==='paper'){
+      for(let i=0;i<3;i++){const line=p-.12*i;if(line>0)oval(x,y,71*line,10*line,'#b77545',(1-line)*.68,.85);}return;
+    }
+    if(mode==='meteor'||mode==='ink-stars'){shootingStar(p,774,29,166);return;}
     if(mode==='noodles'){steam(774,235,clock*1.7,168,-53,1.22*sin(.24+2.66*p));return;}
-    if(['lakeside','blossoms','cabin','compass','track'].includes(mode)){
-      const blossom=mode==='blossoms';
+    if(['lakeside','blossoms','cabin','compass','track','ink-flowers','ink-friends','ink-road','ink-field'].includes(mode)){
+      const blossom=mode==='blossoms'||mode==='ink-flowers';
       loop(10,(i,u,v,b)=>{
         const dx=(u-.5)*204*p+19*sin(p*6.5+i)-19*sin(i);
         if(p<.72+b*.28)leaf(x+dx,y-170*p*v+282*p*p,i+6*p,(.85+.6*b)*(1-p*p), (blossom?petals:maple)[i%4],blossom);
       });
-    }else if(['ripples','shower','lanterns'].includes(mode)){
+    }else if(['ripples','shower','lanterns','ink-lake','ink-rain'].includes(mode)){
       rings(x,y,p*1.4,1.8);
       rings(x+25,y+15,Math.max(0,p*1.4-.26),1.3);
     }else if(mode==='echo'){

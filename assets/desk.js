@@ -166,6 +166,43 @@
     dirty=true;gen++;set('state','正在编辑');clearTimeout(saveTimer);
     saveTimer=setTimeout(()=>save().catch(alertError),1000);
   }
+  const covers=window.DeskCovers({
+    apply:cover=>{
+      if(cover)d.cover=cover;
+      else delete d.cover;
+      changed();
+      toast('已应用到文稿，发布后生效。');
+    }
+  });
+  // Rebuild the five positions from this desk's latest catalogue, without publishing or posting the draft.
+  const spread=$('spread-dialog'),season=$('spread-season');
+  function trial(){
+    const item={slug:d.slug,title:d.title?.trim()||'未题名',description:S.summary(d),date:d.date,cover:d.cover};
+    const pool=books.filter(b=>b.section==='essays'&&b.slug!==d.slug).concat(item);
+    pool.sort((a,b)=>b.date.localeCompare(a.date)||a.slug.localeCompare(b.slug));
+    const cards=Volume.choose(pool,season.value);
+    const at=cards.findIndex(card=>card.slug===item.slug);
+    const frame=document.createElement('iframe');
+    frame.title='卷首五幅';
+    frame.proof={cards,at,night:proofNight,season:season.value};
+    frame.src='spread.html?v=1';
+    $('spread-frame').replaceChildren(frame);
+    set('spread-note',at>=0?'本稿排在第 '+(at+1)+' 幅 · 仅本机试排':
+      !d.cover&&!Volume.originals[d.slug]||d.cover?.style==='off'?'本稿未设置展示，仍会收入随笔目录。':'本轮未选入这篇，可尝试其他时节或设为作者精选。');
+    for(const [id,delta] of [['spread-prev',-1],['spread-next',1]]){
+      $(id).disabled=cards.length<2;
+      $(id).onclick=()=>frame.contentWindow.postMessage({step:delta},location.origin);
+    }
+  }
+  $('cover-try').onclick=()=>{
+    if(!local||!d||working||importing||S.isOther(d))return;
+    season.value=['winter','spring','summer','autumn'][Math.floor((new Date().getMonth()+1)/3)%4];
+    spread.showModal();trial();
+  };
+  season.onchange=trial;
+  $('spread-close').onclick=()=>spread.close();
+  spread.onclose=()=>$('spread-frame').replaceChildren();
+  $('cover-open').onclick=()=>{if(d&&!working&&!importing)covers.open(d,proofNight);};
   $('save').onclick=()=>save().catch(alertError);
   function backup(){
     I.download((d.title||'未题名').replace(/[\\/:*?"<>|]/g,'-').slice(0,90)+'.shufang',JSON.stringify(d));
@@ -195,12 +232,13 @@
   $('drop').onclick=$('fileOpen').onclick=()=>$('file').click();
   $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadFile(f);};
   let dragDepth=0;
-  window.addEventListener('dragenter',e=>{if(e.dataTransfer.types.includes('Files')){dragDepth++;show('veil',true);}});
-  window.addEventListener('dragleave',()=>{if(--dragDepth<1){dragDepth=0;show('veil',false);}});
+  window.addEventListener('dragenter',e=>{if(!covers.visible()&&e.dataTransfer.types.includes('Files')){dragDepth++;show('veil',true);}});
+  window.addEventListener('dragleave',()=>{if(!covers.visible()&&--dragDepth<1){dragDepth=0;show('veil',false);}});
   window.addEventListener('dragover',e=>e.preventDefault());
   window.addEventListener('drop',e=>{
     e.preventDefault();dragDepth=0;show('veil',false);
     const items=Array.from(e.dataTransfer.files);
+    if(covers.visible()){covers.drop(items);return;}
     if(!items.length||popup.open||working||importing)return;
     if(d&&!S.isLink(d)&&items.every(f=>f.type.startsWith('image/')))return addImages(items);
     if(items.length!==1)return toast('请一次导入一份文稿。');
@@ -214,7 +252,7 @@
       if(d&&(d.title||d.revision||d.blocks.some(b=>b.type!=='p'||b.text))&&await ask('另开一份稿件？','导入会打开一份独立稿件，保留原来的文章和草稿。',['取消','继续导入'])!=='继续导入')return;
       set('veil','正在整理图文…');show('veil',true);
       let doc=await I.fromFile(f,d?.section||(filter==='tashan'?'tashan':'essays'));
-      if(!d&&!doc.revisits?.length&&!doc.revision&&!f.name.endsWith('.shufang')&&!doc.author&&!doc.source&&filter==='all'){
+      if(!d&&!doc.cover&&!doc.revisits?.length&&!doc.revision&&!f.name.endsWith('.shufang')&&!doc.author&&!doc.source&&filter==='all'){
         show('veil',false);
         const choice=await ask('放在哪一栏？',doc.title,['取消','他山','随笔']);
         if(!choice||choice==='取消')return;
@@ -537,14 +575,18 @@
       b.setAttribute('aria-pressed',String(b.dataset.section===d.section));
       b.disabled=!!d.revision&&b.dataset.section!==d.section;
     }
+    covers.refresh(d);
+    show('cover-try',local&&!other);
     show('revisit-edit',!other);show('blurb',!other);show('credits',other);show('bodyEdit',!S.isLink(d));
     set('dateLabel',other?'收录日期':'写作日期');
     show('manage',local&&!!d.revision);set('publish',!local?'如何发布':d.revision?'更新文章':'发布文章');
     sizes();updateTop();stats();
   }
-  for(const b of $('sections').children)b.onclick=()=>{
+  for(const b of $('sections').children)b.onclick=async()=>{
     if(!d||d.revision||b.dataset.section===d.section)return;
     if(d.revisits?.length)return toast('后记仅归入自己的随笔，请先备份并移除后记再移至他山。');
+    if(d.cover&&d.cover.style!=='off'&&await ask('移至他山？','卷首仅用于随笔。移至他山会移除这篇稿件的卷首设置，保留正文和插图。',['取消','移至他山'])!=='移至他山')return;
+    delete d.cover;
     d.section=b.dataset.section;modes();rebuild();changed();
   };
   for(const k of controls)$(k).oninput=e=>{
@@ -620,6 +662,8 @@
       const images=d.blocks.filter(image).length;
       const message=writing?
         selected+'\n'+(S.isNotes(d)?'Coffee401 亲读 · 选摘 · 笔记':S.isOther(d)?'原作者 '+d.author+' · '+$('kind').selectedOptions[0].text:'Coffee401 著')+' · '+$('count').textContent+
+        (!S.isOther(d)?'\n首页卷首 · '+covers.caption(d):'')+
+        (d.cover?.style==='photo'?'\n自选的卷首图片将与文章一起公开。':'')+
         (d.revisits?.length?' · '+d.revisits.length+' 段后记':'')+
         (S.isLink(d)?'\n仅发布原文链接和收录信息，隐藏的正文及图片留在本机。':images?'\n配图会连同高清原图公开，请确认图片中的个人信息及原图元数据可以公开。':'')+
         (S.isOther(d)&&!S.isLink(d)?'\n请确认文字和图片均可公开转载。':'')+'\n\n将提交到公开仓库 coffee401/essays。原始 Word 不会上传。':

@@ -12,56 +12,25 @@
 .vista .slide span.wide-line{font-size:clamp(1.03rem,1.76vw,1.54rem)}
 .vista .slide cite.long-cite{font-size:clamp(.8rem,1.08vw,.96rem);letter-spacing:.015em}
 .vista .passage{width:36%;max-width:none}
-.pager{gap:7px;color:#473529;font-family:Georgia,"Times New Roman",serif;line-height:1}
-.pager button{border-radius:50%;height:34px;width:34px}
-.pager button:hover{background:#fbf6ed77;color:var(--tint)}
-.locator{display:flex;align-items:center;gap:11px;font-size:.94rem;letter-spacing:.05em;font-variant-numeric:tabular-nums}
-.locator span{min-width:1.32em;text-align:center}
-#folio{color:var(--tint);font-weight:600}
-#total{opacity:.78}
-#choose{--percent:0%;appearance:none;-webkit-appearance:none;width:clamp(55px,6vw,85px);height:32px;margin:0;cursor:pointer;touch-action:none;padding:0;background:linear-gradient(to right,var(--tint) var(--percent),#604c3d55 var(--percent)) center / 100% 1px no-repeat}
-#choose::-webkit-slider-thumb{appearance:none;width:8px;height:8px;background:var(--tint);border-radius:50%}
-#choose::-moz-range-thumb{border:0;width:8px;height:8px;background:var(--tint);border-radius:50%}
-#auto-quote{margin-left:3px}
-#auto-quote svg{width:16px;height:16px;stroke-width:1.85}
-#auto-quote .play,#auto-quote.stopped .pause{display:none}
-#auto-quote.stopped .play{display:block}
 [data-theme=night] .vista{--tint:#ffd2aa!important}
-[data-theme=night] .pager{color:var(--ink)}
-[data-theme=night] #choose{background-image:linear-gradient(to right,var(--tint) var(--percent),#ffedd966 var(--percent))}
-[data-theme=night] .pager button:hover{background:#f4ecd21f}
-[data-motion=on] .pager button,[data-motion=on] .pager svg,[data-motion=on] .vista .quotes{transition:background-color .24s,color .4s,transform .22s}
-[data-motion=on] #prev-quote:hover svg{transform:translateX(-2px)}
-[data-motion=on] #next-quote:hover svg{transform:translateX(2px)}
-[data-motion=on] .pager button:active{transform:scale(.88)}
+[data-motion=on] .vista .quotes{transition:background-color .24s,color .4s,transform .22s}
 [data-motion=on] .vista .slide:not([hidden]){animation:none}
 [data-motion=on] .vista .slide:not([hidden]) span{animation:arrive .56s ease-out}
 [data-motion=on] .vista .slide:not([hidden]) cite{animation:arrive .53s .1s ease-out both}
-[data-motion=off] .pager #auto-quote{display:none}
 @media(max-width:1020px) and (min-width:741px){
   .vista .passage{margin-left:4.3%}
   .vista .slide span.wide-line{font-size:1.85vw}
   .vista .slide cite.long-cite{font-size:1.52vw}
-  .pager{gap:4px}
-  .locator{gap:7px}
-  #auto-quote{margin-left:0}
 }
 @media(max-width:740px){
   .painting,.weather{inset:0 0 0 auto;width:153%;height:100%}
   .vista .passage{width:100%;padding-top:23px}
   .vista .slide span.wide-line{font-size:1.26rem}
-  .vista .pager{top:18px;bottom:auto;right:-8px;gap:3px}
-  #choose{width:68px}
-  .locator{font-size:.88rem;gap:7px}
-  .pager button{width:33px;height:36px}
   .vista .slide cite.long-cite{font-size:.87rem;letter-spacing:.02em}
   .weather{mask-image:none}
-  #auto-quote{margin-left:0}
 }
 @media(max-width:370px){
-  #choose{width:52px}
   .vista .slide span.wide-line{font-size:1.145rem}
   .vista .slide cite.long-cite{font-size:.795rem}
-  .pager button{width:31px}
 }
-@media print{.pager,.weather{display:none}}
+@media print{.weather{display:none}}

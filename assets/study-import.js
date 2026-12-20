@@ -48,7 +48,7 @@ window.StudyImport=(()=>{
       try{t=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}catch{throw Error('请将文本另存为 UTF-8。');}
       let {meta,body}=header(t);
       if(meta.kind||meta.author||meta.source)section='tashan';
-      else if(meta.revisits?.length)section='essays';
+      else if(meta.revisits?.length||meta.cover)section='essays';
       if(!meta.title&&/^#\s/.test(body)){
         meta.title=body.split('\n')[0].slice(2).trim();body=body.slice(body.indexOf('\n')<0?body.length:body.indexOf('\n')+1);
       }
@@ -58,6 +58,17 @@ window.StudyImport=(()=>{
     }else throw Error('请导入 .docx、.txt、.md 或 .shufang 文件。');
     const d=empty(section);
     if(obj.revisits!==undefined)d.revisits=obj.revisits;
+    if(obj.cover!==undefined){
+      d.cover=obj.cover;
+      if(d.cover?.style==='original'){
+        d.cover.style='paper';
+        obj.warnings.push('这是独立的新稿，专属插画留在原文。已改用文字卷首。');
+      }
+      if(d.cover?.style==='photo'){
+        delete d.cover.image;
+        obj.warnings.push('文字稿不含卷首原图，请重新选图或导入含图备份。');
+      }
+    }
     for(const k of fields)if(obj[k]&&typeof obj[k]==='string')d[k]=obj[k];
     if(section==='tashan'&&ext==='docx')d.date=today();
     d.title=d.title||file.name.replace(/\.[^.]+$/,'');
@@ -81,6 +92,15 @@ window.StudyImport=(()=>{
     const {sourceText,section,revision,slug,key}=entry;
     const {meta,body}=header(sourceText);
     const d={...empty(section),...meta,slug,revision,blocks:[]};
+    // Reopen only the images managed alongside this exact article, including its cover.
+    const asset=async (url,base)=>{
+      const prefix=base+'assets/uploads/'+section+'/'+slug+'/';
+      if(!Study.safeSlug(slug)||typeof url!=='string'||!url.startsWith(prefix)||!/^[a-z0-9-]+\.(?:jpg|png|webp|gif|avif)$/.test(url.slice(prefix.length)))throw Error('图像路径不属于这篇文章。');
+      const r=await fetch('../'+url.slice(base.length));
+      if(!r.ok)throw Error('有图片未能读取，请重新打开文章。');
+      return readData(await r.blob());
+    };
+    if(d.cover?.style==='photo')d.cover.image=await asset(d.cover.image,'/essays/');
     if(key.endsWith('.md'))d.blocks=lines(body);
     else{
       const dom=new DOMParser().parseFromString(body,'text/html');
@@ -89,14 +109,20 @@ window.StudyImport=(()=>{
         const items=Array.from(ol.querySelectorAll('li p'));
         items.forEach(el=>el.className='mistake');ol.replaceWith(...items);
       });
-      dom.querySelectorAll('.bibliography').forEach(div=>div.replaceWith(...div.children));
+      dom.querySelectorAll('.bibliography').forEach(div=>{
+        if(div.matches('.image-source'))for(const p of div.children)p.dataset.imageSource='yes';
+        div.replaceWith(...div.children);
+      });
       for(const n of dom.body.children){
         const text=n.textContent;
         if(n.matches('p,h2,h3,blockquote')){
           const b={type:n.matches('blockquote')?'quote':n.localName,text};
           if(n.querySelector('span.math'))b.math=Array.from(n.querySelectorAll('span.math'),m=>m.textContent);
           if(n.className)b.style=n.className;
-          if(n.matches('h2.topic[data-nav]'))b.shortTitle=n.dataset.nav;
+          if(n.matches('h2[data-nav]'))b.shortTitle=n.dataset.nav;
+          if(n.matches('p:not(.term)')&&n.querySelector('strong')&&!n.querySelector('.ref-note'))
+            b.emphasis=Array.from(n.querySelectorAll('strong'),x=>x.textContent).filter(Boolean);
+          if(n.dataset.imageSource)b.imageSource=true;
           if(n.querySelector('sup.ref'))b.cite=true;
           if(/^ref-\d+$/.test(n.id))b.ref=n.id.slice(4);
           if(b.ref&&n.querySelector('.ref-note')&&n.querySelector('.ref-source')){
@@ -113,18 +139,13 @@ window.StudyImport=(()=>{
           if(n.dataset.chart){
             d.blocks.push({...b,type:'chart',heading:n.querySelector('strong').textContent,no:+n.dataset.chart});
           }else{
-            const asset=async p=>{
-              const prefix='../../assets/uploads/'+section+'/'+slug+'/';
-              if(!p.startsWith(prefix)||!/^[a-z0-9-]+\.(?:jpg|png|webp|gif|avif)$/.test(p.slice(prefix.length)))throw Error('图像路径不属于这篇文章。');
-              const r=await fetch('../'+p.slice(6));
-              if(!r.ok)throw Error('有图片未能读取，请重新打开文章。');
-              return readData(await r.blob());
-            };
             const original=n.querySelector('a').getAttribute('href'),src=img.getAttribute('src');
-            d.blocks.push({...b,type:'image',raw:await asset(original),thumb:src===original?'':await asset(src)});
+            d.blocks.push({...b,type:'image',raw:await asset(original,'../../'),thumb:src===original?'':await asset(src,'../../')});
           }
         }else if(n.matches('.study-table')){
-          d.blocks.push({type:'table',rows:Array.from(n.querySelectorAll('tr'),tr=>Array.from(tr.cells,c=>c.textContent))});
+          const table={type:'table',rows:Array.from(n.querySelectorAll('tr'),tr=>Array.from(tr.cells,c=>c.textContent))};
+          if(n.dataset.layout==='notes')table.layout=n.querySelector('table.topic-jumps')?'jump':'notes';
+          d.blocks.push(table);
         }else throw Error('这篇文章有特殊排版，已保留原文。');
       }
     }

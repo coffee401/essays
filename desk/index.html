@@ -8,15 +8,17 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
 <title>书房 · 晴天请这边坐</title>
 <link rel="icon" href="../assets/sun.svg">
-<link rel="stylesheet" href="../assets/site.css?v=10">
-<link rel="stylesheet" href="../assets/reader.css?v=10">
-<link rel="stylesheet" href="../assets/desk.css?v=10">
-<script defer src="../assets/study-model.js?v=10"></script>
+<link rel="stylesheet" href="../assets/site.css?v=11">
+<link rel="stylesheet" href="../assets/reader.css?v=11">
+<link rel="stylesheet" href="../assets/desk.css?v=11">
+<script defer src="../assets/volume.js?v=1"></script>
+<script defer src="../assets/study-model.js?v=11"></script>
 <script defer src="../assets/study-word.js?v=7"></script>
-<script defer src="../assets/study-import.js?v=10"></script>
+<script defer src="../assets/study-import.js?v=11"></script>
 <script defer src="../assets/vignette.js?v=9"></script>
 <script defer src="../assets/tashan/game-theory/charts.js?v=7"></script>
-<script defer src="../assets/desk.js?v=10"></script>
+<script defer src="../assets/desk-covers.js?v=1"></script>
+<script defer src="../assets/desk.js?v=11"></script>
 </head>
 <body>
 <noscript>书房需要启用 JavaScript。</noscript>
@@ -60,7 +62,7 @@
         <div id="alert" hidden></div>
         <div id="fields">
           <label class="sr" for="title">文章标题</label><textarea id="title" placeholder="写下篇名" maxlength="180" rows="1"></textarea>
-          <div class="two"><label><span id="dateLabel">写作日期</span><input type="date" id="date" min="1000-01-01" max="9999-12-31"></label><label>篇首插画<select id="mood"></select></label></div>
+          <div class="two"><label><span id="dateLabel">写作日期</span><input type="date" id="date" min="1000-01-01" max="9999-12-31"></label><label>阅读页小画<select id="mood"></select></label></div>
           <div id="credits" hidden>
             <div class="two"><label>收录方式<select id="kind"><option value="full">全文收录</option><option value="excerpt">精彩摘录</option><option value="link">原文链接</option><option value="notes">读书笔记</option></select></label><label>原作者<input id="author" placeholder="按原作署名填写"></label></div>
             <div class="two"><label><span id="sourceLabel">来源</span><textarea id="source" rows="1" placeholder="刊物、网站或书名"></textarea></label><label>译者<input id="translator" placeholder="选填"></label></div>
@@ -69,6 +71,13 @@
             <label>我的推荐语<textarea rows="1" id="note" placeholder="以 Coffee401 署名，选填"></textarea></label>
           </div>
           <label id="blurb">目录摘句<input id="description" placeholder="留空时取自第一段"></label>
+          <div class="cover-row">
+          <button id="cover-open" aria-haspopup="dialog" aria-controls="cover-dialog" hidden>
+            <svg viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 2h24v16H1Z"/><path d="M1 15l7-6 4 4 6-7 7 8"/><circle cx="8" cy="6" r="1.3"/></svg>
+            <span>首页卷首</span><small id="cover-caption"></small><span id="cover-link">设置 →</span>
+          </button>
+        <button id="cover-try" type="button" aria-haspopup="dialog" aria-controls="spread-dialog" hidden>首页试排</button>
+        </div>
         </div>
         <section id="bodyEdit">
           <div class="toolrow line"><select id="blockType" aria-label="当前段落样式"><option value="p">正文</option><option value="h2">章标题</option><option value="h3">小标题</option><option value="quote">引用</option></select><button id="plus">＋ 段落</button><button id="photo">＋ 图片</button><button id="jump">目录</button><button id="up" title="上移" aria-label="上移">↑</button><button id="down" title="下移" aria-label="下移">↓</button><button id="cut">移除</button></div>
@@ -84,12 +93,82 @@
       </div>
       <div id="galley">
         <div class="spread"><span id="count"></span><div class="line"><button id="computer" aria-pressed="true">电脑</button><button id="phone" aria-pressed="false">手机</button><button id="dark" aria-pressed="false">夜间</button><button id="expand" title="展开校样">展开</button></div></div>
-        <iframe src="proof.html?v=10" id="proof" title="排版实时预览"></iframe>
+        <iframe src="proof.html?v=11" id="proof" title="排版实时预览"></iframe>
       </div>
     </div>
   </section>
   <input type="file" id="file" hidden accept=".md,.markdown,.txt,.docx,.shufang">
   <input type="file" id="pictures" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif" multiple>
+  <dialog id="cover-dialog" aria-labelledby="cover-heading">
+    <header class="cover-head">
+      <h2 id="cover-heading">首页卷首</h2>
+      <div id="cover-options" role="group" aria-label="卷首样式">
+        <button data-style="off">不展示</button>
+        <button data-style="original">专属原画</button>
+        <button data-style="art">插画库</button>
+        <button data-style="paper">纯文字</button>
+        <button data-style="photo">自选图片</button>
+      </div>
+      <button id="cover-night" aria-pressed="false">夜间预览</button>
+      <button id="cover-close" aria-label="关闭卷首设置">×</button>
+    </header>
+    <div id="cover-scroll">
+      <div id="cover-stage" hidden>
+        <iframe id="cover-proof" title="首页卷首校样" tabindex="-1" src="about:blank"></iframe>
+      </div>
+      <div id="cover-message" hidden>
+        <img src="../assets/sun.svg" alt="" width="43">
+        <p>这篇随笔只入目录</p>
+        <small>文章仍会按写作日期排列，也可以搜索和收藏。</small>
+        <button id="cover-start">挑一幅插画试试 →</button>
+      </div>
+      <div id="cover-fields" hidden>
+        <div id="cover-library" role="group" aria-label="选择一幅插画"></div>
+        <div id="cover-upload" hidden>
+          <input type="file" id="cover-photo" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+          <button id="cover-file">＋ 选一张图片，也可拖到这里</button>
+          <small>建议用横图，主体放在画面偏右处。只上传裁切压缩后的图片。</small>
+          <label id="cover-crop-label" hidden>调整取景<input type="range" id="cover-crop" min="0" max="100" step="1" value="50"></label>
+        </div>
+        <div id="cover-settings">
+          <div class="cover-lines">
+            <label for="cover-quote">卷首摘句 <span id="cover-count"></span></label>
+            <textarea id="cover-quote" placeholder="留空时从目录摘句或正文中选取" aria-describedby="cover-tip" rows="2"></textarea>
+            <small id="cover-tip">留空自动摘取，可手动换一次行。</small>
+          </div>
+          <div class="cover-rotation">
+            <label for="cover-season">适合的时节</label>
+            <select id="cover-season">
+              <option value="">四季皆宜</option><option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option>
+            </select>
+            <label class="cover-pin"><input type="checkbox" id="cover-featured">作者精选</label>
+            <small>最近标为精选的一篇优先。</small>
+          </div>
+        </div>
+      </div>
+      <p id="cover-fixed" hidden>第一幅始终留给《晴天请这边坐》，保留长椅和原来的摘句。</p>
+    </div>
+    <footer class="cover-foot">
+      <p id="cover-guide" role="status"></p>
+      <button id="cover-cancel">取消</button>
+      <button class="primary" id="cover-save">应用到文稿</button>
+    </footer>
+  </dialog>
+  <dialog id="spread-dialog" aria-labelledby="spread-title">
+    <div class="spread">
+      <strong id="spread-title">首页试排</strong>
+      <select id="spread-season" aria-label="试排时节">
+        <option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option>
+      </select>
+      <button type="button" id="spread-close">返回文稿</button>
+    </div>
+    <div id="spread-frame"></div>
+    <div class="spread">
+      <button type="button" id="spread-prev">上一幅</button>
+      <small id="spread-note" role="status"></small>
+      <button type="button" id="spread-next">下一幅</button>
+    </div>
+  </dialog>
   <dialog id="popup" aria-labelledby="question">
     <h2 id="question"></h2><div id="details"></div><div class="line" id="answers"></div>
   </dialog>

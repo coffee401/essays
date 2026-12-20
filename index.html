@@ -3,29 +3,17 @@ layout: default
 ---
 {% include order.html %}
 {% assign years = essays | group_by_exp: 'e', "e.date | date: '%Y'" %}
-{% assign slide_count = 0 %}
-{% capture slides %}
-  {% for cover in site.data.covers %}
-    {% assign route = '/read/' | append: cover.article | append: '/' %}
-    {% assign piece = essays | where: "url", route | first %}
-    {% if piece %}
-      {% if slide_count == 0 %}{% assign opening = cover %}{% endif %}
-      <a class="slide" href="{{ piece.url | relative_url }}" data-scene="{{ cover.scene }}" data-sheet="{{ cover.sheet }}" data-top="{{ cover.top }}" data-bottom="{{ cover.bottom }}" data-alt="{{ cover.alt | escape }}" data-ink="{{ cover.ink }}" {% if slide_count > 0 %}hidden{% endif %}>
-        <span{% if cover.first.size > 12 %} class="wide-line"{% endif %}>{{ cover.first | escape }}<br>{{ cover.second | escape }}</span>
-        <cite{% if piece.title.size > 15 %} class="long-cite"{% endif %}>《{{ piece.title | escape }}》</cite>
-      </a>
-      {% assign slide_count = slide_count | plus: 1 %}
-    {% endif %}
-  {% endfor %}
-{% endcapture %}
+{% assign opening = site.data.covers | where: 'article', 'sunny-seat' | first %}
+{% assign seat = essays | where: 'url', '/read/sunny-seat/' | first %}
 <div class="frame">
   <h1 class="sr">{{ site.title }}</h1>
-  {% if slide_count > 0 %}
   {% assign crop = opening.bottom | minus: opening.top %}
   <link rel="stylesheet" href="{{ '/assets/gallery.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <link rel="stylesheet" href="{{ '/assets/volume.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script defer src="{{ '/assets/volume.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script defer src="{{ '/assets/landscape.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script defer src="{{ '/assets/gallery.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
-  <section class="vista" data-base="{{ '/assets/' | relative_url }}" aria-label="随笔选段" aria-roledescription="轮播" tabindex="0">
+  <section class="vista" data-base="{{ '/assets/' | relative_url }}" aria-label="随笔选段，左右切换，空格键暂停或继续" aria-keyshortcuts="ArrowLeft ArrowRight Space" aria-roledescription="轮播" tabindex="0">
     <div class="scene" role="img" aria-label="{{ opening.alt | escape }}">
       <div class="painting" data-scene="{{ opening.scene }}">
         <img src="{{ '/assets/' | append: opening.sheet | append: '.webp' | relative_url }}" style="height:{{ 100.0 | divided_by: crop }}%;top:{{ opening.top | times: -100 | divided_by: crop }}%" alt="{{ opening.alt | escape }}" fetchpriority="high">
@@ -35,20 +23,10 @@ layout: default
     <div class="passage">
       <span aria-hidden="true" class="quotes">“</span>
       <div class="slides" aria-live="off" aria-atomic="true">
-        {{ slides }}
-      </div>
-      <div class="pager"{% if slide_count == 1 %} hidden{% endif %}>
-        <button id="prev-quote" aria-label="上一段" title="上一段" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4 7 10l6 6"/></svg></button>
-        <div class="locator"><span id="folio">01</span><input id="choose" type="range" aria-label="切换随笔画面" min="1" value="1" max="{{ slide_count }}"><span id="total">{{ slide_count }}</span></div>
-        <button id="next-quote" aria-label="下一段" title="下一段" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
-        <button type="button" id="auto-quote" aria-label="暂停自动翻阅" title="暂停自动翻阅">
-          <svg class="pause" aria-hidden="true" viewBox="0 0 20 20"><path d="M7 4v12m6-12v12"/></svg>
-          <svg class="play" aria-hidden="true" viewBox="0 0 20 20"><path d="m6 4 10 6-10 6Z"/></svg>
-        </button>
+        <a class="slide"{% if seat %} href="{{ seat.url | relative_url }}"{% endif %}><span>{{ opening.first | escape }}<br>{{ opening.second | escape }}</span><cite>《晴天请这边坐》</cite></a>
       </div>
     </div>
   </section>
-  {% endif %}
   <section id="contents" aria-labelledby="contents-title">
     <div class="list-head">
       <h2 id="contents-title">随笔</h2>
@@ -60,7 +38,7 @@ layout: default
     </div>
     <ul id="shelf">
       {% for e in essays %}
-      <li data-year="{{ e.date | date: '%Y' }}"><a href="{{ e.url | relative_url }}">
+      <li data-slug="{{ e.url | remove: '/read/' | remove: '/' | escape }}"{% if e.cover %} data-cover="{{ e.cover | jsonify | escape }}"{% endif %} data-year="{{ e.date | date: '%Y' }}"><a href="{{ e.url | relative_url }}">
         <span class="row-title">{{ e.title | escape | replace: "？先", '？<br class="title-pause">先' }}</span>
         <span class="row-note">{{ e.description | default: e.excerpt | strip_html | strip | truncate: 28 | escape }}</span>
         <time datetime="{{ e.date | date: '%Y-%m-%d' }}">{{ e.date | date: "%Y.%m.%d" }}</time>

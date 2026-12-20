@@ -314,3 +314,121 @@ test('同时提交时后一个请求会被拒绝，失败后可重试',async t=>
   assert.equal((await call('publish',payload)).status,200);
   assert.equal(f.commits.length,1);
 });
+
+test('卷首可选，图库和文字稿只写作者选择的公开信息，恢复原画与退出不影响正文',t=>{
+  const f=fixture(t);
+  const key='_essays/fare.html';
+  const initial=article({slug:'fare',title:'十七块六'});
+  const cover={style:'art',scene:'window',season:'autumn',featured:true,featuredAt:1725800000000,quote:'推窗。\n{{ test }} “风”'};
+  let doc=initial;
+  for(const selection of [undefined,{...cover,private:'草稿备注'}, {style:'paper',quote:'留白'}, {style:'original'}, {style:'off',quote:'草稿备注',image:image.raw}]){
+    const change=plan(f.dir,{...doc,cover:selection},'publish');
+    assert.deepEqual(Object.keys(change.files),[key]);
+    const source=change.files[key].toString();
+    assert.ok(!source.includes('data:image')&&!source.includes('草稿备注')&&!source.includes('{{'));
+    const {meta,body}=model.header(source);
+    assert.equal(body,model.body(initial));
+    const expected=selection?.style==='art'?cover:selection?.style==='off'?{style:'off'}:selection;
+    assert.deepEqual(meta.cover,expected);
+    f.write(key,source);
+    const [entry]=catalog(f.dir);
+    assert.deepEqual(entry.cover,expected);
+    doc={...initial,revision:entry.revision};
+  }
+});
+
+test('固定首幅保留，卷首只用于随笔，图片和摘句在发布前复查',t=>{
+  const f=fixture(t),pick=cover=>plan(f.dir,article({cover}),'publish');
+  for(const style of ['off','paper','art','photo']){
+    assert.throws(()=>plan(f.dir,article({slug:'sunny-seat',cover:{style}}),'publish'),/湖畔长椅/);
+  }
+  assert.throws(()=>plan(f.dir,reading({cover:{style:'paper'}}),'publish'),/只用于随笔/);
+  assert.throws(()=>pick({style:'original'}),/专属卷首/);
+  assert.throws(()=>pick({style:'art',scene:'../../../x'}),/插画库/);
+  assert.throws(()=>pick({style:'paper',season:'haze'}),/季节/);
+  assert.throws(()=>pick({style:'paper',featuredAt:'000'}),/推荐时间/);
+  assert.throws(()=>pick({style:'photo',image:'https://example.org/x.jpg'}),/本机/);
+  assert.throws(()=>pick({style:'photo',image:'data:image/svg+xml;base64,AA=='}),/本机/);
+  assert.throws(()=>pick({style:'photo',image:'data:image/png;base64,AA=='}),/图片/);
+  model.check(article({cover:{style:'photo'}}));
+  assert.throws(()=>pick({style:'photo'}),/上传/);
+  assert.throws(()=>pick({style:'paper',quote:'书'.repeat(29)}),/28/);
+  assert.throws(()=>pick({style:'paper',quote:'一\n二\n三'}),/两行/);
+  assert.doesNotThrow(()=>pick({style:'paper',quote:'夏'.repeat(14)+'\n'+'𠀀'.repeat(14)}));
+  assert.doesNotThrow(()=>pick({style:'paper',quote:'  '}));
+  assert.throws(()=>model.header('---\ncover: [\n---\n正文'),/卷首/);
+});
+
+test('仅改旧稿卷首时保留原文、前言和重读时的格式，换图与删除只清理本篇的旧卷首',t=>{
+  const f=fixture(t),key='_essays/first.md';
+  const original=md('第一篇').replace('mood: river','custom: true\r\nmood: river\r\nrevisits: [{"date":"2024-04-02", "text":"旧记"}]').replaceAll('\r\n','\n');
+  f.write(key,original);
+  const {meta,body}=model.header(original);
+  const update=cover=>plan(f.dir,article({...meta,blocks:model.lines(body),revision:catalog(f.dir)[0].revision,cover}),'publish');
+  let prior;
+  for(const data of [image.raw,image.thumb,null]){
+    const cover=data?{style:'photo',image:data}:{style:'paper'};
+    const change=update(cover);
+    assert.deepEqual(change.remove,prior?[prior]:[]);
+    const source=change.files[key].toString();
+    assert.equal(source.replace(/^cover:.*\n/m,''),original);
+    assert(!source.includes('data:image'));
+    const nextCover=model.header(source).meta.cover;
+    if(data){
+      assert.match(nextCover.image,/^\/essays\/assets\/uploads\/essays\/first\/[a-f0-9]{32}\.(png|gif)$/);
+      prior=nextCover.image.slice('/essays/'.length);
+      assert.deepEqual(change.files[prior],Buffer.from(data.split(',')[1],'base64'));
+      assert.equal(cover.image,data);
+    }else assert.deepEqual(nextCover,cover);
+    for(const [p,content] of Object.entries(change.files))f.write(p,content);
+  }
+});
+
+test('上传图片同时用作卷首与插图时共享文件，撤下卷首不丢正文图',t=>{
+  const f=fixture(t),key='_essays/first.html',doc=article({cover:{style:'photo',image:image.raw},blocks:[image]});
+  const change=plan(f.dir,doc,'publish');
+  assert.equal(Object.keys(change.files).length,3);
+  for(const [p,data] of Object.entries(change.files))f.write(p,data);
+  const [entry]=catalog(f.dir);
+  assert.ok(!entry.cover.image.startsWith('data:'));
+  assert.ok(change.files[key].toString().includes('../../'+entry.cover.image.slice('/essays/'.length)));
+  const detached=plan(f.dir,{...doc,revision:entry.revision,cover:{style:'off'}},'publish');
+  assert.deepEqual(detached.remove,[]);
+  const withdraw=plan(f.dir,{...doc,revision:entry.revision},'withdraw');
+  assert.deepEqual(withdraw.remove.sort(),Object.keys(change.files).sort());
+});
+
+test('书房可以重开同篇卷首，备份包含图像，文字稿不读取其他文稿或网络图片',async t=>{
+  const f=fixture(t);
+  const key='_essays/first.md';
+  f.write(key,md('旧稿'));
+  const [entry]=catalog(f.dir);
+  const doc=article({...entry,blocks:[{type:'p',text:'旧稿。'}],cover:{style:'photo',image:image.raw,quote:'一张照片'}});
+  const {files}=plan(f.dir,doc,'publish');
+  const sourceText=files[key].toString();
+  const requests=[],window={};
+  const context={
+    window,Study:model,crypto:require('node:crypto').webcrypto,TextDecoder,Blob,
+    fetch:async url=>{
+      requests.push(url);
+      return {ok:true,blob:async()=>new Blob([files[url.slice(3)]],{type:'image/png'})};
+    },
+    FileReader:class {
+      async readAsDataURL(blob){this.result='data:'+blob.type+';base64,'+Buffer.from(await blob.arrayBuffer()).toString('base64');this.onload();}
+    }
+  };
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/study-import.js'),'utf8'),context);
+  const I=window.StudyImport;
+  const opened=await I.published({...entry,sourceText});
+  assert.equal(opened.cover.image,image.raw);
+  assert.equal(requests.length,1);
+  const backup=await I.fromFile({name:'稿.shufang',text:async()=>JSON.stringify(opened)},'essays');
+  assert.equal(backup.cover.image,image.raw);
+  const source=model.front(backup)+'\n再读。';
+  assert(!source.includes('data:image'));
+  const imported=await I.fromFile({name:'稿.md',arrayBuffer:async()=>Buffer.from(source)},'essays');
+  assert(!imported.cover.image);assert.equal(imported.cover.quote,'一张照片');
+  assert(imported.warnings.some(s=>s.includes('卷首')));
+  await assert.rejects(I.published({...entry,sourceText:sourceText.replace('/essays/assets/uploads/essays/first/','/essays/assets/uploads/essays/other/')}),/不属于/);
+  assert.equal(requests.length,1);
+});
