@@ -1,5 +1,22 @@
 // Small ZIP32 writer for OOXML and collections of Word documents. Entries are
 // stored, not re-compressed. Read one block at a time even for large images.
+function filename(title){
+  const text=Array.from(title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'－').trim()).slice(0,70).join('').replace(/[. ]+$/,'');
+  return !text?'未题名':/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(text)?'《'+text+'》':text;
+}
+// Use identical de-duplication rules for Word and PDF on Windows.
+export function documentNames(entries,extension){
+  const used=new Set();
+  return entries.map(entry=>{
+    const folder=entry.section==='tashan'?'他山/':'随笔/';
+    const stem=(entries.length>1?folder:'')+filename(entry.title);
+    let path=stem+'.'+extension,no=1;
+    while(used.has(path.toLowerCase()))path=stem+'（'+(++no)+'）.'+extension;
+    used.add(path.toLowerCase());
+    return path;
+  });
+}
+
 const crcTable=Uint32Array.from({length:256},(_,n)=>{
   for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);
   return n;

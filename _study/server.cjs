@@ -137,7 +137,8 @@ function makeServer({repo,dir=root,store,open=false}){
     ensure(hash(normalize(sourceText))===item.revision,'文章已更新，请刷新书房后重新选择。');
     return {...item,sourceText};
   }
-  async function call(route,payload){
+  let printing=false;
+  async function call(route,payload,signal){
     const {doc,id}=payload;
     switch(route){
       case 'status':return await owner();
@@ -155,12 +156,18 @@ function makeServer({repo,dir=root,store,open=false}){
         const items=payload.items;
         const index=new Map(catalog(dir).map(it=>[it.key,it]));
         ensure(Array.isArray(items)&&items.length&&items.length<=index.size,'请勾选已发布的文章。');
-        return items.map(choice=>{
+        const entries=items.map(choice=>{
           const item=index.get(choice?.key);
           ensure(item&&item.revision===choice.revision,'篇目重复或已变动，请刷新目录再导出。');
           index.delete(item.key);
           return source(item);
         });
+        if(payload.format===undefined||payload.format==='docx')return entries;
+        ensure(payload.format==='pdf','请选择 Word 或 PDF。');
+        ensure(!printing,'正在排版另一份 PDF，请稍后再试。');
+        printing=true;
+        try{return await require('./pdf.cjs').printBatch(entries,dir,signal);}
+        finally{printing=false;}
       }
       case 'draft-list':{
         const items=[];
@@ -228,8 +235,19 @@ function makeServer({repo,dir=root,store,open=false}){
         ensure((n+=c.length)<=MAX,'含图稿件过大，请分篇或压缩图片。');
         chunks.push(c);
       }
-      res.end(JSON.stringify(await call(uri.slice(5),JSON.parse(Buffer.concat(chunks).toString()))));
+      const controller=new AbortController();
+      res.once('close',()=>controller.abort());
+      const result=await call(uri.slice(5),JSON.parse(Buffer.concat(chunks).toString()),controller.signal);
+      if(res.destroyed)return;
+      if(result instanceof Blob){
+        res.setHeader('Content-Type',result.type);
+        res.setHeader('Content-Length',result.size);
+        res.setHeader('Content-Disposition','attachment');
+        return require('node:stream').Readable.fromWeb(result.stream()).on('error',()=>res.destroy()).pipe(res);
+      }
+      res.end(JSON.stringify(result));
     }catch(e){
+      if(res.destroyed)return;
       res.writeHead(e.statusCode===403?403:400);
       res.end(JSON.stringify({error:e.code?'无法读写文件，请检查本机存储或重新打开书房。':e.message}));
     }

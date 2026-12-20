@@ -162,8 +162,7 @@ window.makeLandscape=function(canvas){
     photo(t){dust(t,530,6,670,386,18);},
     lakeside(t){
       water(615,203,121,77,t,gold);
-      const season=document.documentElement.dataset.season;
-      if(!season || season==='autumn')drift(t,9,maple,665,1190);
+      drift(t,9,maple,665,1190);
       glow(676,123,49,amber,.2+.07*sin(t));
     },
     noodles(t){

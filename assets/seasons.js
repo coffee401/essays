@@ -2,7 +2,8 @@
   'use strict';
   const root = document.documentElement;
   const footer = document.querySelector('footer.end');
-  const view = document.querySelector('.vista .scene, .ranges .distance');
+  // The essay gallery has its own scene-specific animation in landscape.js.
+  const view = document.querySelector('.ranges .distance');
 
   // Small pen-and-wash prints for the rule at the foot of each page.
   const prints = {
@@ -41,10 +42,12 @@
       <g fill="#8faab7"><circle cx="15" cy="13" r="1.5"/><circle cx="56" cy="5" r="1"/><circle cx="85" cy="25" r="1.6"/><circle cx="75" cy="32" r="1"/></g>`]
   };
 
-  // Keep the existing gallery's div.painting:last-of-type and click targets intact.
-  const field = document.createElement('span');
-  field.className = 'season-field';
-  field.setAttribute('aria-hidden', 'true');
+  const field = view && document.createElement('span');
+  if (field) {
+    field.className = 'season-field';
+    field.setAttribute('aria-hidden', 'true');
+    view.append(field);
+  }
   const key = 'essays-season';
   const readChoice = () => {
     try {
@@ -98,7 +101,7 @@
         <text x="104" y="28" text-anchor="middle" font-size="12" font-weight="600" fill="#fff6dd">${stamp}</text>
         </svg>`;
     }
-    if (!view) return;
+    if (!field) return;
     const count = {spring: 7, summer: 8, autumn: 4, winter: 17}[season];
     field.replaceChildren();
     for (let i = 0; i < count; ++i) {
@@ -110,7 +113,6 @@
       mote.style.animationDelay = (-.21 - (i * 2.53 + 3.2) % 9) + 's';
       field.append(mote);
     }
-    view.append(field);
   }
   function setOpen(open, restore = false) {
     panel.hidden = !open;
@@ -162,7 +164,7 @@
     new IntersectionObserver(([entry]) => field.classList.toggle('away', !entry.isIntersecting)).observe(view);
   }
   document.addEventListener('visibilitychange', () => {
-    field.classList.toggle('dormant', document.hidden);
+    field?.classList.toggle('dormant', document.hidden);
     if (document.hidden) clearTimeout(timer);
     else changeSeason();
   });

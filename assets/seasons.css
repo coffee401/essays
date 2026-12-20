@@ -36,14 +36,12 @@ footer.end{position:relative}
 @keyframes season-ink{from{opacity:.25;translate:0 3px}}
 [data-theme=night] .season-print{color:#cdbb9d}
 [data-theme=night] .season-print svg{filter:brightness(1.13)}
-/* Only open landscapes share the weather outside the book. */
+/* Only the mountain panorama on 他山 shares the seasonal weather. */
 .season-field{
   display:none;position:absolute;inset:0 0 0 40%;z-index:2;
   pointer-events:none;overflow:hidden;contain:strict
 }
-.ranges .season-field,
-.vista:is([data-current=lakeside],[data-current=ripples]) .season-field,
-:is([data-season=summer],[data-season=winter]) .vista[data-current=lanterns] .season-field{display:block}
+.ranges .season-field{display:block}
 [data-season=spring] .season-field{background:radial-gradient(ellipse at top right,#f3ac9340,transparent 58%)}
 [data-season=summer] .season-field{background:radial-gradient(ellipse at bottom right,#78cdb72e,transparent 58%)}
 [data-season=autumn] .season-field{background:radial-gradient(ellipse at top right,#e79d3733,transparent 58%)}

@@ -508,3 +508,34 @@ test('Word 保留署名、正文、重读、原生表格、图像和合法中文
     await assert.rejects(archive([['x',docx],['x',docx]]),/文件名/);
   }finally{if(prior===undefined)delete global.Study;else global.Study=prior;}
 });
+
+test('PDF 与 Word 共用站主校验和版本检查，不向网页提供渲染器或任意文件转换',async t=>{
+  const f=fixture(t);
+  f.write('_essays/first.md',md('随笔'));
+  const call=await f.start();
+  const [{key,revision}]=catalog(f.dir);
+  const pdf={base:head,format:'pdf',items:[{key,revision}]};
+  assert.equal((await call('/essays/desk/pdf.cjs',{},{},'GET')).status,403);
+  assert.equal((await call('export',pdf,{'X-Study':'expired'})).status,403);
+  f.state.login='visitor';
+  assert.equal((await call('export',pdf)).status,403);
+  f.state.login='Coffee401';
+  for(const args of [{format:'html'},{base:sha},{items:[{key,revision:'old'}]},
+    {items:[{key:'../drafts/local.json',revision}]},{items:[],sourceText:'<p>自填</p>'}]){
+    const r=await call('export',{...pdf,...args});
+    assert.equal(r.status,400);
+    assert.deepEqual(Object.keys(r.body),['error']);
+  }
+  assert.equal((await call('export',{...pdf,format:'docx'})).body[0].sourceText,md('随笔'));
+  assert.deepEqual(f.commits,[]);
+});
+
+test('同名文章在 Word 和 PDF 文集中使用相同的安全文件名，随笔、他山各自成册',async()=>{
+  const {documentNames}=await import('./archive.mjs');
+  for(const ext of ['docx','pdf']){
+    const entries=['A/B','A/B','a/b'].map(title=>({section:'essays',title}));
+    entries.push({section:'tashan',title:'A/B'});
+    assert.deepEqual(documentNames(entries,ext),['随笔/A－B','随笔/A－B（2）','随笔/a－b（3）','他山/A－B'].map(s=>s+'.'+ext));
+    assert.deepEqual(documentNames([{section:'essays',title:'CON'}],ext),['《CON》.'+ext]);
+  }
+});

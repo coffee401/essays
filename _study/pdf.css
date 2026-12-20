@@ -1,0 +1,46 @@
+/* Reading copy for paper. Margins reserve space for the folio, even on long articles. */
+@font-face{font-family:Song;src:url(../assets/fonts/song.woff2) format("woff2");font-weight:400}
+@page{
+  size:A4;
+  margin:21mm 26mm 24mm;
+  @bottom-left{content:"晴天请这边坐";font:9pt Song,SimSun,serif;color:#857968;letter-spacing:.12em}
+  @bottom-right{content:counter(page)"  /  "counter(pages);font:italic 10pt Georgia,serif;color:#857968}
+}
+*{box-sizing:border-box}
+body{margin:0;font:11.5pt/1.88 Song,SimSun,serif;color:#292924;overflow-wrap:anywhere;line-break:strict;print-color-adjust:exact}
+header{margin:3mm auto 9mm;text-align:center;break-inside:avoid}
+header img{width:9mm;height:auto;display:block;margin:0 auto 4mm}
+h1,h2,h3,.chart-heading{break-after:avoid;break-inside:avoid;text-wrap:pretty}
+h1{font-size:20pt;line-height:1.52;letter-spacing:.07em;margin:0 0 3mm}
+header p{margin:1.3mm auto;font-size:10.5pt;color:#625e55;white-space:pre-line;line-height:1.7}
+.author,.revisit,.fig-no{color:#9b452d}
+.author{font-size:11pt;letter-spacing:.035em}
+.meta{font-size:9.5pt;max-width:144mm}
+.meta a{margin-left:1em}
+h2{margin:7mm 0 3mm;color:#285f56;font-size:15pt;line-height:1.6}
+h3{margin:5mm 0 2mm;font-size:12.4pt;line-height:1.66}
+h3 span,.topic span{color:#9b452d}
+p{margin:0 0 3.1mm;orphans:2;widows:2}
+a{color:#22695f;text-decoration:none}
+sup{font-size:8pt;line-height:0}
+strong{font-weight:bold}
+blockquote,.study-ink,.maxim{line-height:1.92;color:#285f56;border-left:.3mm solid #c4d0c4;padding-left:5mm;margin:3mm 5mm 4mm;white-space:pre-line}
+.study-ink,.study-jot,.study-colophon,.maxim,.bibliography p{break-inside:avoid}
+.study-ink,.term,.ref-intro{break-after:avoid}
+.study-jot,.bibliography,.study-colophon,.ts-translation{font-size:10.4pt;color:#625e55}
+.revisit{font-size:10pt}
+.afterword{white-space:pre-line}
+figure{break-inside:avoid;margin:5mm auto 6mm;text-align:center}
+figure img{display:block;object-fit:contain;width:100%;max-height:165mm;height:auto;margin:auto}
+figure[data-size=small] img{width:72%}
+figcaption,.chart-heading{font-size:9.8pt;line-height:1.65;color:#645e55}
+figcaption{margin:2.5mm auto 0}
+.chart-heading{margin:0 0 2mm;color:#285f56}
+.fig-no{padding-right:1em}
+table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:10pt;line-height:1.62;margin:3mm 0 5mm}
+tr{break-inside:avoid}
+td,th{text-align:left;vertical-align:top;border:.25mm solid #d5d4ca;padding:2mm 2.3mm}
+th{color:#285f56;background:#eff3ec}
+.study-table[data-layout=notes] :is(th,td):first-child{width:21%}
+.study-table .topic-jumps :is(th,td):first-child{width:34%}
+.study-table .topic-jumps :is(th,td):nth-child(2){width:21%}

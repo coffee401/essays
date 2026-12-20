@@ -1,0 +1,8 @@
+{
+  "name": "sunny-seat-study",
+  "private": true,
+  "description": "桌面书房的本机 PDF 排版组件",
+  "dependencies": {
+    "playwright-core": "1.62.1"
+  }
+}

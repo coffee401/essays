@@ -3,13 +3,17 @@
 #export-dialog h2{font-size:24px;letter-spacing:.1em}
 #export-dialog p,#export-close,#export-bulk,#export-foot span,#export-list time{color:var(--muted);font-size:13px}
 #export-dialog p{margin:5px 0 16px}
+#export-format{display:flex;gap:clamp(14px,4vw,30px);margin:0 0 16px;border-top:1px solid var(--rule);padding:11px 0 0}
+#export-dialog #export-format label{gap:6px;font:16px Georgia,var(--song);color:var(--ink);min-height:28px}
+#export-dialog #export-format label:has(:checked){color:var(--accent)}
+#export-format small{font:12px var(--sans)}
 #export-tools{border-bottom:1px solid var(--ink)}
 #export-tools .line{gap:22px;font:16px "Essay Song",var(--song)}
 #export-tools button{padding:4px 0 12px;position:relative;white-space:nowrap}
 #export-tools [aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;left:0;width:100%;height:2px;background:currentColor}
 #export-search{width:140px;min-width:0;background:none;border:0;font-size:13px;padding:0 0 7px;text-align:right}
 #export-dialog label{font-weight:400;display:flex;margin:0;align-items:center;gap:10px;cursor:pointer}
-#export-dialog input[type=checkbox]{width:15px;height:15px;min-height:0;flex:none;margin:0;appearance:auto;accent-color:var(--accent);cursor:pointer}
+#export-dialog input:is([type=checkbox],[type=radio]){width:15px;height:15px;min-height:0;flex:none;margin:0;appearance:auto;accent-color:var(--accent);cursor:pointer}
 #export-bulk{padding:5px 2px;border-bottom:1px solid var(--rule)}
 #export-bulk small{margin-left:-10px;font-size:12px}
 #export-list{overflow-y:auto;min-height:56px;max-height:42dvh;overscroll-behavior:contain;color:var(--muted)}
@@ -22,6 +26,7 @@
 #export-list time{margin-left:auto;white-space:nowrap;padding-right:8px}
 #export-foot{padding-top:18px;border-top:1px solid var(--ink)}
 #export-foot button{white-space:nowrap}
+@media(max-width:380px){#export-format small{display:none}}
 @media(max-width:540px){
   #export-dialog{padding:14px 17px}
   #export-tools .line{gap:15px;font-size:15px}

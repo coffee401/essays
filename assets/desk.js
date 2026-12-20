@@ -48,11 +48,16 @@
     try{localStorage.setItem('essays-night',theme.dataset.theme==='night'?'1':'0');}catch{}
     look();
   };
-  async function api(route,payload={}){
+  async function api(route,payload={},signal){
     let res;
-    try{res=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json','X-Study':key},body:JSON.stringify(payload)});}
+    try{res=await fetch('/api/'+route,{signal,method:'POST',headers:{'Content-Type':'application/json','X-Study':key},body:JSON.stringify(payload)});}
     catch{throw Error('本机书房已断开，请先备份当前稿件，再双击启动书房。');}
     if(res.status===403&&!res.headers.get('Content-Type')?.includes('application/json'))throw Error('请从电脑上的「打开书房」启动，不要使用上次的网址。');
+    if(res.ok&&route==='export'&&payload.format==='pdf'){
+      const type=payload.items.length===1?'application/pdf':'application/zip';
+      if(res.headers.get('Content-Type')!==type)throw Error('请关闭旧窗口，从桌面重新打开新版书房再导出 PDF。');
+      return res.blob();
+    }
     const result=await res.json();
     if(!res.ok)throw Error(result.error||'请检查书房连接。');
     return result;
@@ -78,7 +83,7 @@
   let account,connectionIssue='',books=[],saved=[],filter='all',d=null,current=0,dirty=false,saveTimer,queue=Promise.resolve(),gen=0;
   let importing=false,working=false,proofNight=theme.dataset.theme==='night';
   function publisherInfo(){
-    return local?connectionIssue||'已连接本机的 GitHub 账号 Coffee401。\n在「我的文稿」旁点「导出文章」，可以下载已发布的 Word 文档。\n文章和使用到的图片会一同发布到 coffee401/essays。未发布的草稿只在这台电脑上保存。':
+    return local?connectionIssue||'已连接本机的 GitHub 账号 Coffee401。\n在「我的文稿」旁点「导出文章」，可以把已发布的文章下载为 Word 或 PDF。\n文章和使用到的图片会一同发布到 coffee401/essays。未发布的草稿只在这台电脑上保存。':
       '网页版可以整理、预览和保存图文。正式发布与修订请从电脑上双击「打开书房」，使用本机的 GitHub 登录。\n\n若在此处已经写好，请下载图文备份，再将 .shufang 文件拖入本机书房。';
   }
   $('account').onclick=()=>ask('发布与草稿',publisherInfo());
