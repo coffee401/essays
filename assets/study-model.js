@@ -174,6 +174,10 @@
     }
     if(((tag==='h3'||tag==='h4')&&b.style==='question')||(tag==='h2'&&b.style==='appendix')){
       attrs=' class="'+b.style+'"';
+      if(b.style==='question'){
+        if(b.shortTitle)attrs+=' data-nav="'+esc(b.shortTitle)+'"';
+        if(b.readSection)attrs+=' data-read="'+esc(b.readSection)+'"';
+      }
       s=s.replace(/^((?:问[一二三四五六七八九十百]+|附录)　)/,'<span>$1</span>');
     }
     if(b.ref && /^\d{1,3}$/.test(String(b.ref))&&tag==='p'){

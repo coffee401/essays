@@ -94,6 +94,17 @@ test('书房只读静态入口不泄露会话信息，API 要求正确的请求�
   assert.deepEqual(f.requests,['status',sha]);
 });
 
+test('附录可直接列问，保留短题与原文章节名，不向标题插入额外文字',()=>{
+  const blocks=[
+    {type:'h2',style:'appendix',text:'附录　读后问答'},
+    {type:'h3',style:'question',text:'问一　为什么？',shortTitle:'为何？',readSection:'两道鸿沟'}
+  ];
+  assert.equal(model.body(article({blocks})),[
+    '<h2 class="appendix"><span>附录　</span>读后问答</h2>',
+    '<h3 class="question" data-nav="为何？" data-read="两道鸿沟"><span>问一　</span>为什么？</h3>'
+  ].join('\n'));
+});
+
 test('附录下的分组和问题保留三层标题，原有两层问答不受影响',()=>{
   const blocks=[
     {type:'h2',style:'appendix',text:'附录　读后问答'},

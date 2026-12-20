@@ -28,30 +28,50 @@
     }
     const back=document.createElement('a');
     back.className='back-to-question';
+    function citation(origin,target,label){
+      const a=document.createElement('a');
+      a.className='chapter-citation';
+      a.href='#'+target.id;
+      a.textContent=label;
+      a.title='回看原文 · '+target.textContent;
+      const number=origin.querySelector('span')?.firstChild?.textContent.trim();
+      a.addEventListener('click',e=>{
+        if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+        back.href='#'+origin.id;
+        back.textContent='回到'+(number||'读后问答')+' ↩';
+        target.after(back);
+      });
+      return a;
+    }
     let question;
     for(const item of text.querySelectorAll('.appendix ~ :is(.question,p)')){
-      if(item.matches('.question')){question=item;continue;}
+      if(item.matches('.question')){
+        question=item;
+        // Prefer a break between clauses when a long question needs two lines.
+        const title=item.lastChild;
+        if(item.dataset.nav && title?.nodeType===Node.TEXT_NODE){
+          const mid=title.length/2;
+          const stops=[...title.data.matchAll(/[，。]/g)].map(m=>m.index+1);
+          const cut=stops.sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid))[0];
+          if(cut)title.replaceWith(...[title.data.slice(0,cut),title.data.slice(cut)].map(part=>{
+            const clause=document.createElement('bdi');
+            clause.className='question-clause';
+            clause.textContent=part;
+            return clause;
+          }));
+        }
+        const target=sections.get(item.dataset.read);
+        if(target?.id)item.querySelector('span')?.append(citation(item,target,'回看 · '+item.dataset.read));
+        continue;
+      }
       if(!question)continue;
-      const origin=question;
       for(const node of [...item.childNodes]){
         if(node.nodeType!==Node.TEXT_NODE)continue;
         const parts=node.data.split(/(「[^「」]+」)/);
         if(parts.length===1)continue;
         node.replaceWith(...parts.map((s,i)=>{
           const target=i%2 && sections.get(s.slice(1,-1));
-          if(!target?.id)return s;
-          const a=document.createElement('a');
-          a.className='chapter-citation';
-          a.href='#'+target.id;
-          a.textContent=s;
-          a.title='回看原文 · '+target.textContent;
-          a.addEventListener('click',e=>{
-            if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
-            back.href='#'+origin.id;
-            back.textContent='回到'+(origin.querySelector('span')?.textContent.trim()||'读后问答')+' ↩';
-            target.after(back);
-          });
-          return a;
+          return target?.id?citation(question,target,s):s;
         }));
       }
     }

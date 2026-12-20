@@ -218,18 +218,33 @@
 .tashan .with-questions .prose .appendix+.ref-intro{
   text-align:center;text-wrap:balance;line-height:1.9;margin:0 auto
 }
-.tashan .with-questions .prose .appendix~h3[data-nav]{
+.tashan .with-questions .prose .appendix~h3[data-nav]:not(.question){
   color:var(--ink);font-weight:550;font-size:1.15em;letter-spacing:.05em;
   margin:3.15em 0 1.4em;text-wrap:balance
 }
 .tashan .with-questions .prose .appendix+.ref-intro+h3{margin-top:2.2em}
-.tashan .with-questions .prose .appendix~h3[data-nav]+.question{margin-top:0}
-.tashan .with-questions .prose .appendix~h4.question{font-size:1.05em;text-wrap:balance}
+.tashan .with-questions .prose .appendix~h3[data-nav]:not(.question)+.question{margin-top:0}
+.tashan .with-questions .prose .appendix~:is(h4,h3[data-nav]).question{font-size:1.05em;text-wrap:balance}
 .with-questions .prose :is(.chapter-citation,.back-to-question){
   color:var(--accent);text-underline-offset:.26em;
   text-decoration-color:color-mix(in srgb,var(--accent) 38%,transparent)
 }
 .with-questions .prose :is(.chapter-citation,.back-to-question):hover{text-decoration-color:currentColor}
+/* A full question can take several lines in the small outline. Keep its
+   position label in the flow so it cannot overlap the next row. */
+#outline a.appendix-group{font-weight:400;line-height:1.8;text-wrap:pretty}
+#outline a.appendix-group[aria-current]:after{display:inline-block;float:none;white-space:nowrap}
+.with-questions h3.question .question-clause{display:inline-block;max-width:100%;vertical-align:top}
+@media(max-width:600px){
+  .tashan .with-questions .prose .appendix~h3.question[data-nav]{font-size:1.02em;letter-spacing:.03em}
+}
+.with-questions .prose .question span .chapter-citation{
+  order:1;margin-inline-start:auto;padding:.18em 0 .18em 1em;
+  font:400 .83rem/1.7 var(--song);letter-spacing:.045em;color:var(--muted);
+  text-decoration:none
+}
+.with-questions .prose .question span .chapter-citation:hover{color:var(--accent);text-decoration:underline}
+@media print{.with-questions .prose .question span .chapter-citation{display:none}}
 .with-questions .prose .back-to-question{display:table;font:400 .86rem/2 var(--song);letter-spacing:.06em}
 @media print{.with-questions .prose .back-to-question{display:none}}
 

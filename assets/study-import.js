@@ -119,7 +119,8 @@ window.StudyImport=(()=>{
           const b={type:n.matches('blockquote')?'quote':n.localName,text};
           if(n.querySelector('span.math'))b.math=Array.from(n.querySelectorAll('span.math'),m=>m.textContent);
           if(n.className)b.style=n.className;
-          if(n.matches('h2[data-nav],h3[data-nav]'))b.shortTitle=n.dataset.nav;
+          if(n.matches('h2[data-nav],h3[data-nav],h4.question[data-nav]'))b.shortTitle=n.dataset.nav;
+          if(n.matches('.question[data-read]'))b.readSection=n.dataset.read;
           if(n.matches('p:not(.term)')&&n.querySelector('strong')&&!n.querySelector('.ref-note'))
             b.emphasis=Array.from(n.querySelectorAll('strong'),x=>x.textContent).filter(Boolean);
           if(n.dataset.imageSource)b.imageSource=true;
