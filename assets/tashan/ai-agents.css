@@ -1,7 +1,315 @@
-.tashan .notebook .prose .study-jot:has(br:nth-of-type(4)){
-  text-align:center;border-inline-start:0;border-block:1px solid var(--rule);
-  line-height:1.7;color:var(--accent);padding:1em .35em;text-wrap:balance;
+/* Only loaded for the reading note on AI agents. */
+.notebook{
+  --hair:color-mix(in srgb,var(--accent) 23%,var(--paper));
+  --pale:color-mix(in srgb,var(--wash) 44%,var(--paper));
+  --copper:color-mix(in srgb,var(--mark) 84%,var(--ink));
+  --roman:Georgia,"Times New Roman",var(--serif-text);
 }
-.tashan .notebook .prose h4{margin:1.7em 0 .65em;font-size:1em;letter-spacing:.05em}
-.tashan .notebook .prose .study-jot+.study-jot{margin-top:-.6em}
-.tashan .notebook .prose .study-table td:first-child{color:var(--accent)}
+.tashan .paper.notebook{margin-top:clamp(1.65rem,3vw,3em)}
+.notebook .gap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.notebook .piece-head{
+  position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;
+  text-align:left;justify-content:center;min-height:clamp(260px,25vw,350px);
+  width:min(87vw,1100px);left:50%;transform:translateX(-50%);padding-left:1.1%;
+}
+[data-motion=on] .notebook .piece-head{animation:none}
+.notebook .lake-print{
+  position:absolute;z-index:-1;right:-2%;top:50%;transform:translateY(-50%);
+  width:79%;aspect-ratio:3/1;background:url("mountains.webp") center/cover no-repeat;
+  pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 18%,#0005 33%,black 54%,black 93%,transparent),
+    linear-gradient(transparent,#000b 11%,black 23%,black 80%,transparent);
+  mask-composite:intersect;
+}
+.lake-print svg{width:100%}
+[data-theme=night] .lake-print{filter:brightness(.75) saturate(.73)}
+.notebook .piece-head .ts-subtitle{
+  order:-1;display:flex;align-items:center;gap:.65em;color:var(--accent);margin:0 0 1.05rem;
+  font:400 clamp(.92rem,1.2vw,1.04rem)/1.5 var(--serif-text);letter-spacing:.13em;
+}
+.notebook .ts-subtitle:before{content:"";width:2.55em;height:1px;background:var(--mark)}
+.tashan .notebook .piece-head h1{
+  font:600 clamp(2rem,3.65vw,3.1rem)/1.48 var(--serif-text);letter-spacing:.065em;
+  color:color-mix(in srgb,var(--ink) 76%,var(--accent));text-wrap:balance;
+}
+.tashan .piece-head .ts-credits.notebook-credit{margin:.85rem 0 .55rem}
+.tashan .piece-head .note-byline{font:italic 1rem/1.75 var(--roman);color:var(--muted);letter-spacing:.01em}
+.tashan .piece-head .notebook-credit .penname{font-size:1.2rem}
+.by-cross{font:1em var(--roman);color:var(--copper);white-space:pre}
+.by-editor{white-space:nowrap}
+.notebook .piece-head :is(.reading-details,.ts-publication){margin:0;justify-content:flex-start;font-size:.805rem}
+.notebook .piece-head .reading-details{margin-top:.22rem}
+@media(min-width:801px) and (max-width:1070px){
+  .notebook .piece-head .note-byline{max-width:20rem;text-wrap:balance}
+}
+@media(max-width:800px){
+  .notebook .piece-head{padding:0;text-align:center;align-items:center;min-height:auto}
+  .notebook .piece-head .lake-print{
+    order:-2;position:relative;inset:auto;transform:none;aspect-ratio:2.48;
+    width:min(100%,29rem);background-position:right center;margin:-.8rem 0 1.1rem;
+    mask-image:linear-gradient(90deg,transparent,black 20%,black 94%,transparent),
+      linear-gradient(transparent,black 17%,black 76%,transparent);
+  }
+  .lake-print svg{width:121%;margin-left:-21%}
+  .notebook .piece-head .ts-subtitle{font-size:.87rem;letter-spacing:.075em;gap:.42em;margin-bottom:.55rem}
+  .notebook .ts-subtitle:after{content:"";width:2em;height:1px;background:var(--mark)}
+  .notebook .ts-subtitle:before{width:2em}
+  .tashan .notebook .piece-head h1{font-size:clamp(1.55rem,6.95vw,2.2rem)}
+  .tashan .piece-head .ts-credits.notebook-credit{margin:.6rem 0 .5rem}
+  .tashan .piece-head .note-byline{line-height:1.55;font-size:.96rem}
+  .tashan .piece-head .notebook-credit .penname{font-size:1.08rem}
+  .notebook .piece-head :is(.reading-details,.ts-publication){justify-content:center}
+}
+@media(min-width:801px){
+  .notebook .piece-head{margin-bottom:clamp(1.1rem,2.25vw,2.35rem)}
+}
+@media(max-width:520px){.by-editor{display:block}}
+/* The two voices at the head of the note. */
+.tashan .notebook .prose{line-height:1.98;letter-spacing:.034em;container-type:inline-size}
+.tashan .notebook .prose p{margin:.83em 0}
+.tashan .notebook .prose .speaker{
+  display:flex;align-items:center;gap:.64em;margin:0 0 .65em;
+  color:var(--accent);font:italic 1.06em/1.5 var(--roman);
+}
+.tashan .notebook .prose .speaker.reply{margin-top:1.6em}
+.speaker .asker{order:1}
+.speaker:after{content:"";order:2;height:1px;width:3em;background:var(--hair)}
+.seal{
+  display:inline-grid;place-items:center;flex:none;width:1.72em;height:1.76em;letter-spacing:0;
+  font:500 .81em/1 var(--brush-text);color:var(--paper);background:var(--mark);
+  transform:rotate(-4deg);border-radius:9% 12% 7% 15%;box-shadow:inset 0 0 0 1px var(--mark),inset 0 0 0 2px var(--paper);
+}
+.reply .seal{background:var(--accent);transform:rotate(3deg);box-shadow:inset 0 0 0 1px var(--accent),inset 0 0 0 2px var(--paper)}
+.tashan .notebook .prose .first-question{
+  padding:0;border:0;background:none;font:1.15em/1.85 var(--brush-text);letter-spacing:.04em;
+  color:color-mix(in srgb,var(--accent) 66%,var(--ink));text-wrap:pretty;
+}
+.first-question br+br{display:none}
+.notebook .prose .term-detail,.notebook .prose .chapter-name{text-wrap:balance}
+.notebook .prose:not(.clipping) p.saved{background-color:color-mix(in srgb,var(--blush) 70%,transparent)}
+.tashan .notebook .prose .book-source{
+  margin:1.25em 0 1.7em;font-size:.81em;letter-spacing:.045em;
+  border-bottom:1px solid var(--rule);padding-bottom:1.2em;
+}
+.notebook .prose strong{color:color-mix(in srgb,var(--ink) 58%,var(--accent));font-weight:600}
+.notebook .prose .first-answer strong{font-weight:500;color:inherit}
+.notebook .prose.focused p:not(.current) strong{color:inherit}
+/* Chapter breaks, running heads and references. */
+.tashan .notebook .prose h2.chapter{
+  border:none;display:flex;flex-direction:column;align-items:center;padding:0;
+  margin:3.15em 0 1.28em;font:600 1.36em/1.65 var(--serif-text);
+  text-align:center;letter-spacing:.07em;color:var(--ink);
+}
+.tashan .notebook .prose h2.chapter:first-of-type{margin-top:2.2em}
+.chapter-scene{display:block;width:5.3em;color:var(--accent);margin-bottom:.28em}
+.chapter-scene svg{width:100%;height:auto}
+.chapter-mark{display:flex;align-items:center;gap:.8em;font:400 .75em/1.5 var(--brush-text);color:var(--copper);margin:.05em 0 .44em}
+.chapter-mark:before,.chapter-mark:after,.pause strong:before,.pause strong:after{
+  content:"";width:2.4em;height:1px;background:linear-gradient(90deg,transparent,var(--copper));opacity:.65;
+}
+.chapter-mark:after,.pause strong:after{transform:scaleX(-1)}
+.chapter-name{max-width:21em;text-wrap:balance}
+.tashan .notebook .prose :is(h2.chapter,h3.term-head):after{display:none}
+.tashan .notebook .prose h3.term-head{
+  margin:2.45em 0 .6em;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.76em;
+  font-size:1.17em;line-height:1.6;letter-spacing:.06em;align-items:baseline;text-wrap:pretty;
+}
+.tashan .notebook .prose h2+h3.term-head{margin-top:1.4em}
+.term-no{font:italic 1.35em/1 var(--roman);letter-spacing:0;color:var(--copper);grid-column:1;grid-row:1}
+.term-name,.term-detail{grid-column:2}
+.term-name,.bilingual .term-detail{grid-row:1;color:var(--accent);font-weight:600}
+.term-head:not(.bilingual) .term-detail{
+  margin-top:.24em;font:400 .85em/1.65 var(--brush-text);letter-spacing:.04em;color:var(--ink)
+}
+.bilingual .term-name{font:italic .76em/1.5 var(--roman);letter-spacing:.012em;grid-row:2;color:var(--muted);margin-top:.18em}
+.tashan .notebook .prose h3+.study-lead{margin:.3rem 0 1.2rem;font:.755em/1.8 var(--sans);letter-spacing:.035em}
+.tashan .notebook .prose h4{margin:1.7em 0 .68em;font-size:1.03em;letter-spacing:.05em;color:var(--accent)}
+.notebook .prose h4:before{content:"";display:inline-block;width:1em;height:1px;vertical-align:middle;margin-right:.5em;background:var(--mark)}
+@container(max-width:30rem){
+  .tashan .notebook .prose h2.chapter{font-size:1.25em;letter-spacing:.04em;margin-top:2.3em}
+  .tashan .notebook .prose h3.term-head{font-size:1.11em;column-gap:.56em;margin-top:2.15em}
+}
+/* Set quoted material, lists and marginal notes apart without enclosing each one. */
+.tashan .notebook .prose .study-ink{
+  border:none;margin:1.5em auto;padding:.1em 0 .1em 1.6em;letter-spacing:.036em;font-size:1.14em;
+}
+.ink-words{display:block;position:relative}
+.ink-words:before{content:"“";font:2.65em/1 Georgia,serif;position:absolute;top:.06em;right:calc(100% + .08em);color:var(--mark)}
+.tashan .notebook .prose .study-ink[lang=en]{font:italic 1.23em/1.6 var(--roman);letter-spacing:.015em}
+.tashan .notebook .prose .note-list{margin:1.2em 0 1.3em;padding:0 0 0 .48em;text-align:start}
+.note-item{display:grid;grid-template-columns:1.52em minmax(0,1fr);align-items:baseline;font-size:.96em;line-height:1.86}
+.note-item+.note-item{margin-top:.45em}
+.seed,.item-no,.row-no{font:italic 1.05em/1.3 var(--roman);color:var(--copper)}
+.seed{align-self:start;position:relative;color:transparent}
+.seed:before{
+  content:"";position:absolute;top:.77em;left:.14em;background:var(--accent);
+  width:.55em;height:.32em;border-radius:100% 0 100% 0;transform:rotate(-14deg)
+}
+.tashan .notebook .prose .feedback,.tashan .notebook .prose .phase{
+  background:none;border:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1em;
+  margin:.14em 0;padding:.65em 0;align-items:baseline;
+}
+.tashan .notebook .prose .feedback{font-family:var(--brush-text);font-size:1.03em}
+.notebook .label{font:400 .88em/1.7 var(--serif-text);letter-spacing:.08em;color:var(--copper)}
+.notebook .prose>.vignette{width:5.2em;margin:2.7em auto 1.2em}
+.tashan .notebook .prose .last-thought{text-align:center;font:1.22em/1.85 var(--brush-text);letter-spacing:.055em;text-wrap:balance}
+.last-thought .verse{display:block;text-wrap:balance}
+.last-thought .phrase{display:inline-block;max-width:100%}
+.last-thought .verse+.verse{margin-top:.35em}
+.notebook .chapter-rail{width:min(14.1vw,224px);right:calc(100% + clamp(58px,5.2vw,110px))}
+.notebook #chapter-lines a{white-space:normal;text-wrap:balance;overflow-wrap:anywhere;font-size:.86rem;letter-spacing:.026em}
+.tashan .notebook .prose .last-thought strong{font-weight:400;color:var(--accent)}
+/* Three diagrams are set in live type. Keep the text visible in every animation frame. */
+.tashan .notebook .prose .scheme,.tashan .notebook .prose .inline-sequence{
+  margin:1.75em auto;padding:1.45em 0;border:0;border-block:1px solid var(--hair);
+  line-height:1.72;text-align:center;letter-spacing:.035em;background:none;
+}
+.scheme .step{display:block;position:relative}
+.handoff .step{
+  --stem:var(--accent);display:flex;align-items:baseline;gap:1.05em;text-align:start;
+  padding:.48em 0 .48em calc(50% + 1.45em);line-height:1.7;
+}
+.handoff .author-step{--stem:var(--copper);padding-inline:0 calc(50% + 1.45em);justify-content:flex-end;text-align:end}
+.handoff .step:before{
+  content:"";position:absolute;left:50%;top:1.33em;height:100%;width:1px;background:var(--hair);transform-origin:top
+}
+.handoff .step:last-child:before{display:none}
+.handoff .step:after{
+  content:"";position:absolute;left:50%;top:1.33em;width:.75em;height:.44em;translate:-50% -50%;
+  border-radius:100% 0;background:var(--stem);transform:rotate(-22deg);outline:3px solid var(--paper)
+}
+.handoff .author-step:after{transform:scaleX(-1) rotate(-22deg)}
+.handoff .who{font:500 .94em/1.7 var(--roman);flex:none;min-width:2.1em;letter-spacing:.04em;color:var(--stem)}
+@container(max-width:34rem){
+  .handoff .step,.handoff .author-step{padding-inline:2em 0;justify-content:flex-start;text-align:start;gap:.85em}
+  .handoff .step:before,.handoff .step:after{left:.57em}
+}
+.scheme.approval{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.approval .step:nth-child(-n+5){grid-column:1/-1}
+.approval .step:nth-child(-n+4):after,.compare .step:not(:last-child):after{
+  display:block;content:"";width:1px;height:1.25em;margin:.25em auto;background:var(--hair);
+}
+.approval .step:nth-child(5){color:var(--copper);font-weight:600;padding-bottom:1.35em}
+.approval .step:nth-child(5):after{
+  content:"";position:absolute;bottom:0;left:50%;height:1.15em;border-left:1px solid var(--hair);
+}
+.approval .step:nth-child(n+6){padding:1.3em .44em 0;text-wrap:balance}
+.approval .step:nth-child(n+6):before{
+  content:"";position:absolute;top:0;left:0;right:0;border-top:1px solid var(--hair);
+}
+.approval .step:nth-child(6):before{left:50%}
+.approval .step:last-child:before{right:50%}
+.approval .step:nth-child(n+6):after{
+  content:"";height:1.1em;border-left:1px solid var(--hair);position:absolute;left:50%;top:0;
+}
+.approval .who{display:block;color:var(--accent);font-weight:600;letter-spacing:.12em}
+.approval .what{display:block;margin-top:.45em;font-size:.91em;line-height:1.7}
+.compare .proposal{display:inline-block;width:50%;padding-inline:.45em;color:var(--accent);text-wrap:balance}
+.compare .proposal:last-child{border-left:1px solid var(--hair)}
+.compare .step:last-child{color:var(--copper)}
+.tashan .notebook .prose .inline-sequence{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:.42em .62em;font-size:.91em;
+  color:var(--accent);padding-block:1.1em;
+}
+.inline-sequence .arrow{color:var(--copper)}
+/* Open tables: column labels for the wide page, aligned pairs in the margins of a narrow one. */
+.tashan .notebook .prose .study-table{margin:1.6em 0 1.85em;padding:0}
+.notebook .study-table[data-layout] table{font-size:.9em;line-height:1.77}
+.notebook .study-table[data-layout] :is(th,td){
+  border:0;border-bottom:1px solid var(--rule);min-width:0;padding:.83em .65em;
+}
+.notebook .study-table[data-layout] tr:first-child th{
+  background:transparent;border-block:1px solid var(--hair);text-align:start;
+  font:500 .84em/1.8 var(--sans);color:var(--muted);letter-spacing:.09em;
+}
+.notebook .study-table[data-layout] tr>:first-child{padding-left:.18em}
+.notebook .study-table[data-layout] tr>:last-child{padding-right:.18em}
+.notebook .study-table[data-layout] td:first-child{font-weight:500;color:var(--accent)}
+.notebook .study-table[data-layout] tr:last-child td{border-color:var(--hair)}
+.notebook .study-table[data-kind=pair] th:first-child{width:32%}
+.notebook .study-table[data-kind=cases] th:first-child{width:25%}
+.notebook .study-table[data-kind=pages] th:first-child{width:39%}
+.notebook .study-table[data-kind=pages] th:nth-child(2){width:21%}
+.notebook .study-table[data-kind=modes] th:first-child{width:34%}
+.notebook .study-table[data-kind=comparison] th:first-child{width:17%}
+.notebook .study-table[data-kind=numbers] tr>:not(:first-child){text-align:end}
+.notebook .study-table[data-kind=numbers] td:not(:first-child){font-family:var(--roman)}
+.notebook .study-table[data-kind=numbers] tr:last-child td:last-child{color:var(--copper)}
+.folio-pages,.notebook .study-table[data-kind=pages] td:nth-child(2){font:.88em/1.75 var(--roman);color:var(--muted);letter-spacing:.02em}
+.row-no{display:inline-block;min-width:1.9em}
+@container(max-width:34rem){
+  .notebook .study-table[data-layout] table{font-size:.925em}
+  .notebook .study-table:is([data-kind=pair],[data-kind=numbers]) table{display:table}
+  .notebook .study-table:is([data-kind=pair],[data-kind=numbers]) tbody{display:table-row-group}
+  .notebook .study-table:is([data-kind=pair],[data-kind=numbers]) tr{
+    display:table-row;position:static;clip-path:none;inline-size:auto;block-size:auto;white-space:normal;border:0
+  }
+  .notebook .study-table:is([data-kind=pair],[data-kind=numbers]) tr td{padding-inline:.25em}
+  .notebook .study-table:is([data-kind=pair],[data-kind=numbers]) td[data-label]:before{display:none}
+  .notebook .study-table[data-kind=numbers] table{font-size:.86em}
+  .notebook .study-table[data-layout]:not([data-kind=pair],[data-kind=numbers]) tr+tr{
+    padding:1.15em .2em;gap:.44em .5em;grid-template-columns:minmax(0,1fr) auto;
+  }
+  .notebook .study-table[data-layout]:not([data-kind=pair],[data-kind=numbers]) tr td{
+    padding:0;border:none;line-height:1.75;
+  }
+  .notebook .study-table:is([data-kind=modes],[data-kind=cases],[data-kind=comparison]) td[data-label]{
+    display:grid;grid-template-columns:7em minmax(0,1fr);gap:.3em;align-items:baseline;
+  }
+  .notebook .study-table[data-layout] td[data-label]:before{margin:0;font-size:.765em;color:var(--muted);letter-spacing:.015em}
+  .notebook .study-table[data-kind=cases] td:first-child{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline}
+  .notebook .study-table[data-kind=cases] td br{display:none}
+  .notebook .study-table[data-kind=pages] td:first-child{grid-column:1}
+  .notebook .study-table[data-kind=pages] td:nth-child(2){grid-column:2;font-size:.86em}
+  .notebook .study-table[data-kind=pages] td[data-label]:before{display:none}
+}
+@media(hover:hover){
+  .notebook .study-table tr+tr:hover{background:var(--pale)}
+}
+/* The seven instructions belong together, with a pause at the human decision. */
+.prompt-sheet{margin:1.9em 0 2em;padding:0 0 1em;border-block:1px solid var(--hair)}
+.prompt-bar{display:flex;justify-content:space-between;align-items:center;padding-top:.76em}
+.prompt-title{font:500 1em/1.65 var(--brush-text);color:var(--accent);letter-spacing:.14em}
+.prompt-bar button{min-height:42px;font:.8em/1.6 var(--sans);color:var(--muted);letter-spacing:.06em}
+.prompt-bar button:hover{color:var(--accent);text-decoration:underline;text-underline-offset:.4em}
+.tashan .notebook .prose .prompt-sheet p:first-of-type{
+  font:1.1em/1.8 var(--brush-text);padding:0;margin:.58em 0 1em;background:none;border:0;color:var(--accent)
+}
+.tashan .notebook .prose .phase{border-top:1px dotted var(--hair);line-height:1.93}
+.tashan .notebook .prose .pause{margin:1.25em 0 1.6em;text-align:center}
+.pause strong{display:flex;align-items:center;justify-content:center;gap:.65em;letter-spacing:.05em}
+.notebook .prose .pause strong{color:var(--copper);font:1.13em/1.7 var(--brush-text)}
+@container(max-width:27rem){
+  .tashan .notebook .prose .phase{grid-template-columns:1fr;gap:.24em;padding:.85em 0}
+  .pause strong:before,.pause strong:after{width:1em}
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=on] .lake-print .swallows{animation:lake-cross 19s ease-in-out infinite alternate}
+  [data-motion=on] .lake-print .swallows path{animation:wing-tip 2.4s ease-in-out infinite alternate}
+  [data-motion=on] .lake-print .swallows g:nth-child(2) path{animation-delay:-1.4s}
+  [data-motion=on] .lake-print .glints path{animation:lake-shimmer 4s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}
+  [data-motion=on] .lake-print .glints path:nth-child(2){animation-delay:-2.5s}
+  [data-motion=on] .lake-print .glints path:last-child{animation-delay:-1.3s}
+  [data-motion=on] .chapter-scene.traced path{
+    stroke-dasharray:630;animation:mountain-line 1.65s ease-out;
+  }
+  [data-motion=on] .chapter-scene.traced circle{animation:little-sun 1.75s ease-out}
+  [data-motion=on] .handoff.traced .step:before{animation:ink-line .42s ease-out calc(.23s * var(--i)) backwards}
+  [data-motion=on] .handoff.traced .step:after{animation:ink-leaf .6s ease-out calc(.23s * var(--i)) backwards}
+  [data-motion=on] .scheme.traced:not(.handoff) .step{animation:swell .64s ease-out calc(.14s * var(--i)) backwards}
+  [data-motion=on] .pause.traced strong:before,[data-motion=on] .pause.traced strong:after{animation:ink-leaf 1.5s ease-out}
+  [data-motion=on] .notebook .study-table tr+tr{transition:background-color .23s}
+}
+@keyframes lake-cross{from{transform:translate(-90px,8px)}50%{transform:translate(-18px,-10px)}to{transform:translate(48px,11px)}}
+@keyframes wing-tip{0%,60%{transform:scaleY(1)}86%{transform:scaleY(-.54)}100%{transform:scaleY(.8)}}
+@keyframes lake-shimmer{from{opacity:.18;transform:scaleX(.76)}to{opacity:.88;transform:scaleX(1.1) translateY(1px)}}
+@keyframes mountain-line{from{stroke-dashoffset:630}}
+@keyframes little-sun{from{opacity:.45;transform:translateY(6px)}}
+@keyframes ink-line{from{transform:scaleY(0)}}
+@keyframes ink-leaf{from{scale:.2;opacity:.15}}
+@keyframes swell{from{transform:translateY(4px)}}
+@media print{
+  .notebook .piece-head{width:100%;min-height:0}
+  .lake-print,.prompt-bar button{display:none}
+  .chapter,.term-head,.scheme,.study-table tr{break-inside:avoid}
+}
