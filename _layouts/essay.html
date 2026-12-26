@@ -39,7 +39,11 @@ layout: default
       {% if page.subtitle %}<p class="ts-subtitle">{{ page.subtitle | escape }}</p>{% endif %}
     {% endif %}
     {% if page.kind == 'notes' %}
-    <p class="ts-credits notebook-credit"><span><a href="{{ '/about/' | relative_url }}" rel="author"><bdi class="penname">{{ site.author | escape }}</bdi></a>　亲读 · 选摘 · 笔记</span></p>
+    {% capture signature %}<a href="{{ '/about/' | relative_url }}" rel="author"><bdi class="penname">{{ site.author | escape }}</bdi></a>{% endcapture %}
+    <p class="ts-credits notebook-credit">
+      {% if page.note_credit %}<span class="note-byline" lang="en">{{ page.note_credit | escape | replace_first: site.author, signature }}</span>
+      {% else %}<span>{{ signature }}　亲读 · 选摘 · 笔记</span>{% endif %}
+    </p>
     {% elsif page.source == '本站共创' %}
     <p class="ts-credits joint-credit">
       {% assign first_author = page.author | replace: ' × ', ' 和 ' | split: ' 和 ' | first %}

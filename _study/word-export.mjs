@@ -117,7 +117,7 @@ function formatted(node,link,refs,props=''){
 
 function front(d,link){
   const other=Study.isOther(d),notes=Study.isNotes(d),joint=d.source==='本站共创';
-  const author=!other?'文 ／ Coffee401':notes?'Coffee401　亲读 · 选摘 · 笔记':
+  const author=!other?'文 ／ Coffee401':notes?(d.note_credit||'Coffee401　亲读 · 选摘 · 笔记'):
     joint?d.author:'原作者　'+(d.author||'未署名');
   const details=[];
   if(notes)details.push('原作者　'+d.author);

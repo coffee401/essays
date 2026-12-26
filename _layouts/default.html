@@ -14,8 +14,10 @@
     {% assign summary = page.description | default: page.note | default: page.source | default: '他山 · 选读' %}
   {% endif %}
   {% if page.collection == 'tashan' and page.kind == 'notes' %}
-    {% assign credit = site.author %}
-    {% assign summary = site.author | append: ' 的读书笔记精选。' | append: page.subtitle | append: '，亲自阅读、选摘并记录。' | append: page.source %}
+    {% assign credit = page.note_credit | default: site.author %}
+    {% unless page.note_credit %}
+      {% assign summary = site.author | append: ' 的读书笔记精选。' | append: page.subtitle | append: '，亲自阅读、选摘并记录。' | append: page.source %}
+    {% endunless %}
   {% endif %}
   <meta charset="utf-8">
   <style>@view-transition{navigation:auto}</style>
@@ -64,6 +66,10 @@
   {% unless page.collection == 'tashan' and page.kind == 'link' %}<script src="{{ '/assets/reader.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>{% endunless %}
   {% if page.collection == 'tashan' %}
   <link rel="stylesheet" href="{{ '/assets/tashan-reader.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  {% if page.url == '/tashan/ai-agents/' %}
+  <link rel="stylesheet" href="{{ '/assets/tashan/ai-agents.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script src="{{ '/assets/tashan/ai-agents.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+  {% endif %}
   {% if page.chart_set == 'game-theory' %}
   <script src="{{ '/assets/tashan/game-theory/charts.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <script src="{{ '/assets/plates.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

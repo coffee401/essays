@@ -219,6 +219,14 @@ test('后记允许未完成的草稿，发布时检查栏目、真实日期和�
   assert.throws(()=>model.header('---\nrevisits: {wrong}\n---\n旧稿。'),/重读时/);
 });
 
+test('读书笔记保留独立署名，与原书作者分列',()=>{
+  const doc=reading({kind:'notes',note_credit:'A × B'});
+  const {meta}=model.header(model.front(doc));
+  assert.equal(meta.note_credit,doc.note_credit);
+  assert.equal(meta.author,doc.author);
+  assert.equal(model.header(model.front({...doc,kind:'full'})).meta.note_credit,undefined);
+});
+
 test('图文、原图和缩略图同一批提交，按内容去重并保持相对地址',async t=>{
   const f=fixture(t),call=await f.start();
   const doc=reading({blocks:[image,{type:'p',text:'正文'},image]});

@@ -40,7 +40,9 @@ description: Coffee401 选读。一些读过之后，仍在心里停留的文字
           <div>
             <h3>{{ work.title | escape }}</h3>
             <div class="selection-meta">
-              {% if work.kind == 'notes' %}
+              {% if work.kind == 'notes' and work.note_credit %}
+              <bdi class="note-byline" lang="en">{{ work.note_credit | escape }}</bdi>
+              {% elsif work.kind == 'notes' %}
               <bdi class="penname">{{ site.author | escape }}</bdi><span>亲读 · 选摘 · 笔记</span>
               {% else %}
               {% if work.study_mode == 'reference' %}<bdi>调查报告</bdi>{% else %}<bdi>{{ work.author | default: '未署名' | escape }}</bdi>{% endif %}

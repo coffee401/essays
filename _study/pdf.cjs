@@ -47,7 +47,7 @@ async function compose(entry){
   add(header,'img').src='../assets/sun.svg';
   add(header,'h1',d.title);
   if(d.subtitle)add(header,'p',d.subtitle,'subtitle');
-  const credit=notes?'Coffee401　亲读 · 选摘 · 笔记':!other?'文 ／ Coffee401':joint?d.author:'原作者　'+(d.author||'未署名');
+  const credit=notes?(d.note_credit||'Coffee401　亲读 · 选摘 · 笔记'):!other?'文 ／ Coffee401':joint?d.author:'原作者　'+(d.author||'未署名');
   add(header,'p',credit,'author');
   const details=[];
   if(notes)details.push('原作者　'+d.author);

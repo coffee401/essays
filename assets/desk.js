@@ -381,7 +381,8 @@
     }
     const esc=S.esc;
     const day=esc(d.date).replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1 年 $2 月 $3 日');
-    const credit=notes?'<span><bdi class="penname">Coffee401</bdi>　亲读 · 选摘 · 笔记</span>':
+    const credit=notes&&d.note_credit?'<span class="note-byline">'+esc(d.note_credit)+'</span>':
+      notes?'<span><bdi class="penname">Coffee401</bdi>　亲读 · 选摘 · 笔记</span>':
       '<span>原作者 <bdi>'+esc(d.author||'待填写')+'</bdi></span>'+(d.translator?'<span>译者 '+esc(d.translator)+'</span>':'');
     const source=notes?'':'<span>来源 '+esc(d.source||'待填写')+'</span>';
     doc.getElementById('byline').innerHTML=other?
@@ -697,7 +698,7 @@
       const selected='「'+sectionName(d.section)+'」《'+(writing?d.title:entry.title)+'》';
       const images=d.blocks.filter(image).length;
       const message=writing?
-        selected+'\n'+(S.isNotes(d)?'Coffee401 亲读 · 选摘 · 笔记':S.isOther(d)?'原作者 '+d.author+' · '+$('kind').selectedOptions[0].text:'Coffee401 著')+' · '+$('count').textContent+
+        selected+'\n'+(S.isNotes(d)?(d.note_credit||'Coffee401 亲读 · 选摘 · 笔记'):S.isOther(d)?'原作者 '+d.author+' · '+$('kind').selectedOptions[0].text:'Coffee401 著')+' · '+$('count').textContent+
         (!S.isOther(d)?'\n首页卷首 · '+covers.caption(d):'')+
         (d.cover?.style==='photo'?'\n自选的卷首图片将与文章一起公开。':'')+
         (d.revisits?.length?' · '+d.revisits.length+' 段后记':'')+
