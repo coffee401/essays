@@ -1,34 +1,7 @@
-.choice-trial{
-  margin:2em 0;padding:1.35em 0 1.15em;border-block:1px solid var(--rule);
-  font-size:.91em;line-height:1.8;letter-spacing:.035em;font-variant-numeric:tabular-nums;
+.tashan .notebook .prose .study-jot:has(br:nth-of-type(4)){
+  text-align:center;border-inline-start:0;border-block:1px solid var(--rule);
+  line-height:1.7;color:var(--accent);padding:1em .35em;text-wrap:balance;
 }
-.choice-trial figcaption{
-  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;
-  gap:.15em 1em;font-size:1.1em;color:var(--accent);
-}
-.choice-trial small,.trial-presets{
-  font:400 .86rem/1.8 var(--sans);letter-spacing:.05em;color:var(--muted);
-}
-.trial-plot{
-  margin:1.3em 0 1.65em;display:grid;grid-template-columns:auto 1fr 3.5em;
-  align-items:center;gap:.85em .9em;font-size:.94em;
-}
-.trial-plot i{display:block;height:.46em;background:var(--rule);position:relative}
-.trial-plot b{display:block;height:100%;background:var(--muted)}
-.trial-plot .chosen{background:var(--accent)}
-.trial-plot i:after{
-  content:"";position:absolute;left:75%;top:-.35em;bottom:-.35em;width:1px;background:var(--ink);
-}
-.trial-plot span:nth-child(3n){text-align:end}
-.trial-score{color:var(--accent)}
-.choice-trial label,.choice-trial input{display:block;cursor:pointer;width:100%}
-.choice-trial input{margin:.35em 0 0;height:2.2em;appearance:none;background:transparent;accent-color:var(--accent)}
-.choice-trial input::-webkit-slider-runnable-track{height:1px;background:var(--muted)}
-.choice-trial input::-webkit-slider-thumb{appearance:none;width:.72em;height:.72em;margin-top:calc(.5px - .36em);border-radius:50%;background:var(--accent)}
-.choice-trial input::-moz-range-track{height:1px;background:var(--muted)}
-.choice-trial input::-moz-range-thumb{width:.72em;height:.72em;border:0;border-radius:50%;background:var(--accent)}
-.trial-presets{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .65em}
-.trial-presets button{min-height:2.65rem}
-.trial-presets button[aria-pressed=true]{color:var(--accent);text-decoration:underline;text-underline-offset:.4em}
-.choice-trial output{display:block;margin-top:.8em;text-wrap:pretty}
-@media print{.choice-trial{display:none}}
+.tashan .notebook .prose h4{margin:1.7em 0 .65em;font-size:1em;letter-spacing:.05em}
+.tashan .notebook .prose .study-jot+.study-jot{margin-top:-.6em}
+.tashan .notebook .prose .study-table td:first-child{color:var(--accent)}
